@@ -105,6 +105,8 @@
 
 ```text
 小夏介绍站/
+├── .github/
+│   └── workflows/pages.yml  # GitHub Actions：push 到 main 时自动部署 GitHub Pages
 ├── index.html              # 单页结构与全部文案（约 350 行）
 ├── style.css               # 全部样式：配色变量、布局、组件、响应式、reduced-motion（约 2200 行）
 ├── app.js                  # 交互：留言便签（localStorage）、吸顶导航高亮、回顶按钮
@@ -114,6 +116,7 @@
     ├── portrait.jpg        # 人物画像 · JPG 回退 / og:image（1200×1200，约 152 KB）
     ├── scrapbook.svg       # 主视觉：手账拼贴插画（1536×1024，纯矢量手写原创 SVG，无水印）
     ├── photos/             # 照片墙目录（含 README.md 放置说明；真实照片待补）
+    │   └── README.md       # 照片命名、尺寸建议与 6 步替换图解
     ├── stickers/           # 10 个原创手绘贴纸 SVG + 说明 + 预览图
     │   ├── star.svg  sparkle.svg  bow.svg  moon.svg  flower.svg
     │   ├── heart.svg cloud.svg    cat.svg  camera.svg stamp.svg
@@ -216,14 +219,17 @@ python -m http.server 8766 --bind 127.0.0.1
 
 仓库：<https://github.com/cny919191/xiaoxia>，页面地址：<https://cny919191.github.io/xiaoxia/>
 
-1. 确认仓库 `main` 分支根目录直接就是本项目内容（`index.html`、`style.css`、`app.js`、`README.md`、`assets/` 都在根目录，**不要多套一层 `小夏介绍站/` 子目录**）。
-2. 打开仓库 **Settings → Pages → Build and deployment**：Source 选 **Deploy from a branch**，Branch 选 **`main`**、目录选 **`/ (root)`**，点击 **Save**。
-3. 等待 GitHub Pages 构建完成（通常几十秒到几分钟），访问 <https://cny919191.github.io/xiaoxia/> 。首次访问如显示 404，稍等片刻刷新，或到仓库 Actions / Settings → Pages 查看构建状态。
-4. 页面内 `og:url`、`og:image` 已按该地址写死（`https://cny919191.github.io/xiaoxia/` 与 `.../assets/portrait.jpg`）；若将来换仓库名或自定义域名，需同步修改 `index.html` `<head>` 里这两处。
+仓库已配置为 **GitHub Actions 部署模式**（Settings → Pages 的 Source 为 **GitHub Actions**，对应仓库根目录的 `.github/workflows/pages.yml`）：
+
+1. 确认仓库 `main` 分支根目录直接就是本项目内容（`index.html`、`style.css`、`app.js`、`README.md`、`assets/`、`.github/` 都在根目录，**不要多套一层 `小夏介绍站/` 子目录**）。
+2. 每次向 `main` 推送后，`.github/workflows/pages.yml` 会自动执行：checkout → configure-pages → upload-pages-artifact（上传整个仓库根目录）→ deploy-pages。不需要手动改 Pages 的 Branch 选项。
+3. 也可以到仓库 **Actions** 页手动运行 **Deploy site to Pages**（`workflow_dispatch`），或查看最近一次运行日志。GitHub-hosted runner 偶尔会排队，遇到 `Queued` 时耐心等待或重新运行即可。
+4. 部署完成后访问 <https://cny919191.github.io/xiaoxia/> 。首次访问如显示 404，稍等片刻刷新，或到 Actions / Settings → Pages 查看状态。
+5. 页面内 `og:url`、`og:image` 已按该地址写死（`https://cny919191.github.io/xiaoxia/` 与 `.../assets/portrait.jpg`）；若将来换仓库名或自定义域名，需同步修改 `index.html` `<head>` 里这两处。
 
 ### 5.3 以后如何更新
 
-- **改完本地文件 → 推送到 `main` 分支**，GitHub Pages 会自动重新发布，等一两分钟刷新线上页面即可（样式/脚本有缓存时按 `Ctrl+F5` 强制刷新）。
+- **改完本地文件 → 推送到 `main` 分支**，会触发 `.github/workflows/pages.yml` 自动重新部署，等一两分钟刷新线上页面即可（样式/脚本有缓存时按 `Ctrl+F5` 强制刷新）。
 
   ```powershell
   git add -A
@@ -233,7 +239,7 @@ python -m http.server 8766 --bind 127.0.0.1
 
   不熟悉 git 时，也可在 GitHub 仓库网页上直接上传并替换对应文件。
 - 推送前先在本地预览自测：照片是否显示、便签能否贴/删、导航高亮和回顶是否正常、控制台有无报错。
-- 只提交站点文件：不要把测试目录、临时脚本、带水印的旧栅格素材推上去。
+- 只提交站点文件：不要把测试目录、临时脚本、带水印的旧栅格素材推上去；`.github/workflows/pages.yml` 与 `assets/photos/README.md` 需要保留。
 
 ---
 
