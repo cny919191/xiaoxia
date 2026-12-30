@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Cream crescent moon with a sleeping face and pink cheeks">
+  <title>奶油色睡脸月牙贴纸</title>
+  <g stroke="#2A2442" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M64.92 16.01 A 48 48 0 1 0 107.86 83.50 A 40 40 0 1 1 64.92 16.01 Z" fill="#FFE39A" stroke-width="6"/>
+  </g>
+  <path d="M28 78 Q34 85 40 78" fill="none" stroke="#2A2442" stroke-width="4.8" stroke-linecap="round"/>
+  <path d="M45 81 Q51 88 57 81" fill="none" stroke="#2A2442" stroke-width="4.8" stroke-linecap="round"/>
+  <ellipse cx="25" cy="88" rx="5" ry="3" fill="#FFC9B8"/>
+  <ellipse cx="55" cy="92" rx="5" ry="3" fill="#FFC9B8"/>
+  <ellipse cx="41.5" cy="90" rx="2.2" ry="2.8" fill="#2A2442"/>
+  <path d="M96 15 H111 L96 31 H111" fill="none" stroke="#2A2442" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M96 15 H111 L96 31 H111" fill="none" stroke="#FFE39A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M78 34 H88 L78 44 H88" fill="none" stroke="#2A2442" stroke-width="7.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M78 34 H88 L78 44 H88" fill="none" stroke="#FFC9B8" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M108 44 C 109.2 50.8 111.2 52.8 118 54 C 111.2 55.2 109.2 57.2 108 64 C 106.8 57.2 104.8 55.2 98 54 C 104.8 52.8 106.8 50.8 108 44 Z" fill="#BDE5FF" stroke="#2A2442" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="92" cy="108" r="3.5" fill="#FFC9B8" stroke="#2A2442" stroke-width="3.2"/>
+</svg>

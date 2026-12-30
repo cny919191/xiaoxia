@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Cute daisy flower sticker">
+  <title>小雏菊贴纸</title>
+  <g fill="#FFF9EF" stroke="#2A2442" stroke-width="5.5" stroke-linejoin="round">
+    <ellipse cx="64" cy="33.5" rx="13.5" ry="21"/>
+    <ellipse cx="64" cy="33.5" rx="13.5" ry="21" transform="rotate(45 64 64)"/>
+    <ellipse cx="64" cy="33.5" rx="13.5" ry="21" transform="rotate(90 64 64)"/>
+    <ellipse cx="64" cy="33.5" rx="13.5" ry="21" transform="rotate(135 64 64)"/>
+    <ellipse cx="64" cy="33.5" rx="13.5" ry="21" transform="rotate(180 64 64)"/>
+    <ellipse cx="64" cy="33.5" rx="13.5" ry="21" transform="rotate(225 64 64)"/>
+    <ellipse cx="64" cy="33.5" rx="13.5" ry="21" transform="rotate(270 64 64)"/>
+    <ellipse cx="64" cy="33.5" rx="13.5" ry="21" transform="rotate(315 64 64)"/>
+    <circle cx="64" cy="64" r="17.5" fill="#FFE39A"/>
+  </g>
+  <ellipse cx="57.5" cy="53" rx="6.5" ry="3.4" transform="rotate(-35 57.5 53)" fill="#FFF9EF"/>
+  <circle cx="56.5" cy="64" r="2.4" fill="#2A2442"/>
+  <circle cx="71.5" cy="64" r="2.4" fill="#2A2442"/>
+  <ellipse cx="52.5" cy="70" rx="3.3" ry="2" fill="#FFC9B8"/>
+  <ellipse cx="75.5" cy="70" rx="3.3" ry="2" fill="#FFC9B8"/>
+  <path d="M59.5 68.5 Q64 73 68.5 68.5" fill="none" stroke="#2A2442" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="18" cy="21" r="4" fill="#B7BBF6" stroke="#2A2442" stroke-width="3.5"/>
+  <circle cx="111" cy="111" r="3.5" fill="#FFC9B8" stroke="#2A2442" stroke-width="3.5"/>
+</svg>

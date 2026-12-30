@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Lavender four-point sparkle cluster sticker">
+  <title>薰衣草紫四角闪光星群贴纸</title>
+  <g stroke="#2A2442" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M62 14 C 66 48 76 58 108 64 C 76 70 66 80 62 114 C 58 80 48 70 12 64 C 48 58 58 48 62 14 Z" fill="#B7BBF6" stroke-width="6"/>
+    <path d="M102 12 C 103.5 23 107 26.5 118 28 C 107 29.5 103.5 33 102 44 C 100.5 33 97 29.5 86 28 C 97 26.5 100.5 23 102 12 Z" fill="#FFE39A" stroke-width="4.5"/>
+    <path d="M24 88 C 25.3 95.7 27.8 98.2 35 99 C 27.8 100.3 25.3 102.8 24 110 C 22.7 102.8 20.2 100.3 13 99 C 20.2 98.2 22.7 95.7 24 88 Z" fill="#FFC9B8" stroke-width="4.5"/>
+    <circle cx="96" cy="90" r="4.2" fill="#FFE39A" stroke-width="3.5"/>
+    <circle cx="36" cy="28" r="4.2" fill="#FFC9B8" stroke-width="3.5"/>
+  </g>
+  <ellipse cx="58" cy="44" rx="3" ry="7" transform="rotate(20 58 44)" fill="#FFF9EF"/>
+  <circle cx="54" cy="61" r="2.4" fill="#FFF9EF"/>
+</svg>

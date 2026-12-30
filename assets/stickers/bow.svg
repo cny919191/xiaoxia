@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Lavender ribbon bow sticker">
+  <title>薰衣草紫蝴蝶结贴纸</title>
+  <g stroke="#2A2442" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M52 72 L 26 108 L 40 104 L 45 118 L 68 80 Z" fill="#D9DBFF" stroke-width="5.5"/>
+    <path d="M76 72 L 102 108 L 88 104 L 83 118 L 60 80 Z" fill="#D9DBFF" stroke-width="5.5"/>
+    <path d="M62 53 C 52 32 30 22 20 34 C 10 46 14 74 24 86 C 34 96 54 84 62 73 Z" fill="#B7BBF6" stroke-width="6"/>
+    <path d="M66 53 C 76 32 98 22 108 34 C 118 46 114 74 104 86 C 94 96 74 84 66 73 Z" fill="#B7BBF6" stroke-width="6"/>
+  </g>
+  <path d="M35 46 C 30 55 30 65 35 74" fill="none" stroke="#2A2442" stroke-opacity="0.38" stroke-width="4" stroke-linecap="round"/>
+  <path d="M93 46 C 98 55 98 65 93 74" fill="none" stroke="#2A2442" stroke-opacity="0.38" stroke-width="4" stroke-linecap="round"/>
+  <path d="M30 40 C 36 34 45 35 50 41" fill="none" stroke="#FFF9EF" stroke-width="5" stroke-linecap="round"/>
+  <path d="M98 40 C 92 34 83 35 78 41" fill="none" stroke="#FFF9EF" stroke-width="5" stroke-linecap="round"/>
+  <rect x="52" y="50" width="24" height="26" rx="10" fill="#D9DBFF" stroke="#2A2442" stroke-width="6" stroke-linejoin="round"/>
+  <ellipse cx="60.5" cy="58" rx="2.8" ry="5.2" transform="rotate(18 60.5 58)" fill="#FFF9EF"/>
+  <path d="M69.5 68 C 68.6 70.5 67 72 64.8 72.6" fill="none" stroke="#B7BBF6" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M108 12 C 109.2 18.8 111.2 20.8 118 22 C 111.2 23.2 109.2 25.2 108 32 C 106.8 25.2 104.8 23.2 98 22 C 104.8 20.8 106.8 18.8 108 12 Z" fill="#FFE39A" stroke="#2A2442" stroke-width="4" stroke-linejoin="round"/>
+</svg>

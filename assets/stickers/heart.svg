@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Pink doodle heart with pixel sparkles">
+  <title>像素涂鸦爱心贴纸</title>
+  <g stroke="#2A2442" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M64 110 C 26 84 8 58 12 36 C 16 14 44 12 64 36 C 84 12 112 14 116 36 C 120 58 102 84 64 110 Z" fill="#EE9AB0" stroke-width="6.5"/>
+    <path d="M101 92 H109 V98 H115 V106 H109 V112 H101 V106 H95 V98 H101 Z" fill="#FFE39A" stroke-width="4"/>
+    <path d="M17 98 H23 V101 H26 V107 H23 V110 H17 V107 H14 V101 H17 Z" fill="#B7BBF6" stroke-width="3.5"/>
+    <circle cx="118" cy="14" r="3" fill="#BDE5FF" stroke-width="3"/>
+  </g>
+  <path d="M32 44 C 36 32 48 30 54 38" fill="none" stroke="#FFF9EF" stroke-width="6.5" stroke-linecap="round"/>
+  <circle cx="36" cy="58" r="4" fill="#FFF9EF"/>
+</svg>
