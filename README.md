@@ -1,6 +1,6 @@
 # 小夏的小宇宙 · 项目 README
 
-> 江小夏（XiaoXia）的个人介绍页：采用 StyleKit「新拟物派 / Neumorphism」视觉主题——单一基底色 + 左上高光 / 右下冷灰双阴影，保留原创手绘与可编辑内容系统。
+> 江小夏（XiaoXia）的个人介绍页：采用 StyleKit「macOS 毛玻璃 / macOS Vibrancy」视觉主题——三层深灰 + 系统级背景模糊 + Georgia 衬线标题，保留原创手绘与可编辑内容系统。
 >
 > - 仓库：<https://github.com/cny919191/xiaoxia>
 > - GitHub Pages 地址：<https://cny919191.github.io/xiaoxia/>
@@ -11,7 +11,7 @@
 
 ## 1. 项目简介
 
-「小夏的小宇宙」是一个**单页纯静态个人主页**，用原生 HTML + CSS + JavaScript 手写而成：无框架、无构建步骤、无依赖、无外部请求。页面结构与布局在 `index.html` / `style.css` / `app.js`，可编辑的站内文案与顶部字幕集中放在 `content.json`（前台加载后覆盖 HTML 里的默认兜底文案；后台 `admin.html` 可修改并提交它）。视觉主题由后加载的 `neumorphism.css`（前台）与 `admin-neumorphism.css`（后台）覆盖为 StyleKit「新拟物派 / Neumorphism」。整个站点只有这些静态文件和 `assets/` 下的图片素材，克隆或拷贝目录即可运行，也可以直接托管到 GitHub Pages。
+「小夏的小宇宙」是一个**单页纯静态个人主页**，用原生 HTML + CSS + JavaScript 手写而成：无框架、无构建步骤、无依赖、无外部请求。页面结构与布局在 `index.html` / `style.css` / `app.js`，可编辑的站内文案与顶部字幕集中放在 `content.json`（前台加载后覆盖 HTML 里的默认兜底文案；后台 `admin.html` 可修改并提交它）。视觉主题由后加载的 `macos-vibrancy.css`（前台）与 `admin-macos-vibrancy.css`（后台）覆盖为 StyleKit「macOS 毛玻璃 / macOS Vibrancy」。整个站点只有这些静态文件和 `assets/` 下的图片素材，克隆或拷贝目录即可运行，也可以直接托管到 GitHub Pages。
 
 页面从上到下依次是：
 
@@ -34,7 +34,7 @@
 
 ### 2.1 纯静态、无构建、无外部请求
 
-- 打开页面只加载同目录下的 `style.css`、`neumorphism.css`、`app.js` 和 `assets/` 里的本地文件；不加载任何外部字体、图片、脚本、CSS 或统计服务。
+- 打开页面只加载同目录下的 `style.css`、`macos-vibrancy.css`、`app.js` 和 `assets/` 里的本地文件；不加载任何外部字体、图片、脚本、CSS 或统计服务。
 - `index.html` 里的 `https://` 字样只有两类：**外链按钮**（GitHub 主页 / 仓库，需点击才跳转）和 `<head>` 里的 `og:url` / `og:image` 元数据（仅给社交平台抓取用），页面加载时不会请求它们；另外内联 favicon 里有一个 `http://www.w3.org/2000/svg` 的 XML 命名空间，同样不产生任何请求。
 - favicon 是内联 `data:image/svg+xml`，同样不产生请求。
 - 无 `localStorage` 之外的存储；无 Cookie；无 Service Worker；无后端接口。
@@ -79,22 +79,23 @@
 
 ### 2.5 字体回退策略
 
-按 StyleKit 规范以 **Inter** 为全站唯一首选字体（回退 `Nunito`、`system-ui` 与中文系统字体），不加载任何外部字体（CSS 中没有 `@font-face`、`@import` 或字体 CDN）；字体栈定义在 `neumorphism.css` 顶部的 `:root` 里：
+按 StyleKit macOS 毛玻璃规范使用三套字体栈，不加载任何外部字体（CSS 中没有 `@font-face`、`@import` 或字体 CDN）；字体栈定义在 `macos-vibrancy.css` 顶部的 `:root` 里：
 
 | 变量 | 字体栈 | 用途 |
 |---|---|---|
-| `--font-sans` | `"Inter", "Nunito", system-ui, -apple-system, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif` | 全站正文、标题、按钮、导航、标签 |
-| `--font-serif` / `--font-mono` | `var(--font-sans)` | 统一使用同一字体栈，保持「全站唯一字体」 |
+| `--font-serif` | `"Georgia", "New York", "Times New Roman", serif` | 窗口标题与大标题（display 40px/700、heading 32px/400） |
+| `--font-sans` | `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif` | 正文、控件、菜单、标签（15 / 13 / 11px，400 / 500 / 600） |
+| `--font-mono` | `"SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` | 代码、路径、数值、顶部字幕与元信息（12 / 13px） |
 
-系统装了 Inter / Nunito 就优先用，没有就逐级回退到系统默认字体：不同操作系统（Windows 雅黑 / macOS 苹方 / Linux Noto）字形会略有差异，但版式不依赖网络，属预期行为。字重严格限制为 `400 / 500 / 600`，字号使用 12 / 14 / 16 / 20 / 28 / 36px 刻度。
+系统装了 Georgia / SF Pro 就优先用，没有就逐级回退到系统默认字体（Windows 上为 Georgia / Segoe UI / Consolas）：不同操作系统字形会略有差异，但版式不依赖网络，属预期行为。Georgia 标题使用 400 / 700；无衬线正文与控件使用 400 / 500 / 600。
 
 ### 2.6 无暗黑模式
 
-站点只有这一套**浅色新拟物主题**（基底 `#e0e5ec`，固定光源左上）：新拟物规范要求浅色背景才有可用光，因此没有暗黑模式、没有 `prefers-color-scheme` 适配、没有主题切换按钮，也不随系统外观变化。这是最终设计，不是遗漏。
+站点只有这一套**深色 macOS 毛玻璃主题**（三层深灰 `#1c1c1e` / `#2c2c2e` / `#3a3a3c` + 系统级 `backdrop-filter: blur(40px)`）：规范 Theme 为 dark，不做主题切换、没有 `prefers-color-scheme` 适配，也不随系统外观变化。这是最终设计，不是遗漏。
 
 ### 2.7 动效与 `prefers-reduced-motion`
 
-页面有跑马灯滚动、按钮悬停阴影收缩、卡片阴影变化等 CSS 动效。`style.css` 与 `neumorphism.css`、`admin.css` 与 `admin-neumorphism.css` 末尾都有 `@media (prefers-reduced-motion: reduce)` 规则：系统开启「减少动态效果」时，所有元素的动画与过渡时长被压到 `0.001ms`、动画只播放 1 次，`scroll-behavior` 改为 `auto`，跑马灯停止，即自动关闭动效。
+页面保留顶部跑马灯滚动；其余交互遵循规范「只改颜色，200ms ease-out」：按钮悬停提高亮度、按下变暗，导航/侧栏选中切换背景色，输入框聚焦切换描边与光晕；没有位移或缩放过渡。`style.css` 与 `macos-vibrancy.css`、`admin.css` 与 `admin-macos-vibrancy.css` 末尾都有 `@media (prefers-reduced-motion: reduce)` 规则：系统开启「减少动态效果」时，动画与过渡时长被压到 `0.001ms`、跑马灯停止、`scroll-behavior` 改为 `auto`。
 
 ### 2.8 响应式与可访问性
 
@@ -112,12 +113,12 @@
 ├── .nojekyll               # 告诉 GitHub Pages 原样发布静态文件，不跑 Jekyll
 ├── index.html              # 单页结构与默认兜底文案（约 350 行）
 ├── style.css               # 基础结构与布局样式（含响应式、reduced-motion）
-├── neumorphism.css         # StyleKit「新拟物派」主题层：设计令牌、材质、圆角、字体、组件覆盖
+├── macos-vibrancy.css      # StyleKit「macOS 毛玻璃」主题层：设计令牌、毛玻璃材质、圆角、字体、组件覆盖
 ├── app.js                  # 交互：读取 content.json 填充文案、留言便签、吸顶导航高亮、回顶按钮
 ├── content.json            # 可编辑文案：meta / 顶部字幕 / hero / about / favorites / photos / guestbook / findme / footer
 ├── admin.html              # 编辑后台页面（表单 + 预览 + 保存发布）
 ├── admin.css               # 后台基础结构与布局样式
-├── admin-neumorphism.css   # 后台的 StyleKit「新拟物派」主题层
+├── admin-macos-vibrancy.css # 后台的 StyleKit「macOS 毛玻璃」主题层：Vibrancy 侧边栏与工具栏
 ├── admin.js                # 后台逻辑：字段渲染、实时字幕预览、Token、GitHub 提交、上线轮询、导入导出
 ├── README.md               # 本文件
 └── assets/
@@ -242,21 +243,21 @@
 | 新增导航区块 | 在 `.nav-links` 加 `<a href="#新id" data-nav="新id">`，给新 `<section>` 设同 `id`，并把该 `id` 加进 `app.js` 里 `sections = [...]` 数组 |
 | 滚动高亮阈值 / 回顶按钮出现时机 | `app.js` 的 `updateScrollUI()`：探测偏移 `150`、滚到距底 `4px` 内视为最后一节、回顶出现阈值 `520` |
 
-### 4.4 配色、字体与样式修改入口（StyleKit 新拟物派）
+### 4.4 配色、字体与样式修改入口（StyleKit macOS 毛玻璃）
 
-视觉规范来源：<https://www.stylekit.top/api/design/neumorphism/design.md?locale=zh>。本项目采用「后加载主题层」实现：`style.css` / `admin.css` 只负责结构与布局，`neumorphism.css` / `admin-neumorphism.css` 覆盖视觉材质，因此改版不会影响功能脚本。
+视觉规范来源：<https://www.stylekit.top/api/design/macos-vibrancy/design.md?locale=zh>。本项目采用「后加载主题层」实现：`style.css` / `admin.css` 只负责结构与布局，`macos-vibrancy.css` / `admin-macos-vibrancy.css` 覆盖视觉材质，因此改版不会影响功能脚本。
 
-- **设计令牌（`neumorphism.css` / `admin-neumorphism.css` 顶部 `:root`）**：
-  - 基底 `--color-base: #e0e5ec`（页面与所有元素共用，不换底色）
-  - 右下阴影 `--color-shadow-grey: #b8bcc2`；左上高光 `--color-highlight: #ffffff`
-  - 主行动 / 选中态 `--color-blurple: #6d5dfc`；警示与删除 `--color-coral: #ff6b6b`；成功 `--color-mint: #4ecdc4`
-  - 文字 `--text: #3d4451`、`--text-soft`、`--text-muted`
-  - 双阴影：`--shadow-raised`（`8px 8px 16px #b8bcc2, -8px -8px 16px #ffffff`）、`--shadow-recessed`（对应 inset 对）、`--shadow-hover`（4px 模糊）、`--shadow-pressed`（inset 4px）
-  - 圆角：卡片 `--radius-cards: 24px`，按钮 / 输入框 `--radius-buttons / --radius-inputs: 16px`，胶囊 `--radius-pills: 999px`
-  - 字体与字号：`--font-sans`（Inter 优先）、`--text-display: 36px`、`--text-heading: 28px`、`--text-subheading: 20px`、`--text-body-lg: 16px`、`--text-body: 14px`、`--text-label: 12px`
-- **改主题**：只改 `neumorphism.css` / `admin-neumorphism.css` 顶部的令牌即可整体换色/换阴影；`style.css` 里旧的 `--ink/--cream/--lav/--butter/...` 已被主题层映射到新令牌，不要直接改回旧色板。
-- **组件规则**：卡片用外阴影对（凸起），输入框/照片槽/便签便签面板用 inset 对（凹陷），按钮悬停主阴影模糊从 8px 收到 4px、按下转为 inset；全局 `border-color: transparent !important` 去掉旧主题的实色描边；无边框是规范要求。
-- **只读装饰**：旧主题的漂浮贴纸、胶带、图钉、手绘花花等纯装饰元素在新主题中隐藏（DOM 与图片文件保留，不影响内容与资源加载）；头像、手账主视觉、照片墙、喜好/留言图标等内容图片仍保留，但以灰度/低饱和方式融入单色基底。
+- **设计令牌（`macos-vibrancy.css` / `admin-macos-vibrancy.css` 顶部 `:root`）**：
+  - 三层深灰：`--color-deepest: #1c1c1e`（页面底/侧边栏）、`--color-mid: #2c2c2e`（内容区/卡片）、`--color-light-grey: #3a3a3c`（工具栏/浮层/编辑卡片）
+  - 系统色：`--color-system-blue: #0a84ff`（选中/链接/主按钮）、`--color-system-green: #30d158`（成功/在线）、`--color-system-orange: #ff9f0a`（警告/待保存）、`--color-system-red: #ff453a`（删除/错误）
+  - 毛玻璃表面：`rgba(28,28,30,0.8)` + `backdrop-filter: blur(40px)`；工具栏 `rgba(58,58,60,0.82)` + blur 40px
+  - 描边：`--border-subtle: rgba(255,255,255,0.08)`、`--border-medium: rgba(255,255,255,0.10)`、`--border-strong: rgba(255,255,255,0.12)`；全局不使用超过 1px 的描边
+  - 圆角：卡片 / 编辑卡片 `10px`，按钮 / 输入框 `6px`，面板 / 窗口 `14px`，胶囊 `999px`（除胶囊外不超过 14px）
+  - 字体：`Georgia`（窗口标题/大标题）、`-apple-system / SF Pro Text` 替代栈（正文/控件）、`SF Mono`（代码/路径/元信息）；字号：display 40、heading 32、subheading 17、body 15、body-sm 13、label 11、code 12/13
+  - 间距：4px 基准；页面最大宽 1280px；区块间距 48px；卡片内边距 16px；元素间距 8px
+- **改主题**：只改 `macos-vibrancy.css` / `admin-macos-vibrancy.css` 顶部的令牌即可整体换色；`style.css` 里旧的 `--ink/--cream/--lav/--butter/...` 已被主题层映射到新令牌，不要直接改回旧色板。
+- **组件规则**：Hero、留言便签、找到我、手账主视觉使用 Vibrancy 毛玻璃窗口（80% 深灰 + blur 40px + 14px 圆角）；普通内容卡片用 `#2c2c2e` + 10px 圆角 + 1px 白 8% 描边；顶部导航为带红黄绿 12px 圆点的毛玻璃工具栏；后台侧边栏为 240px 宽 Vibrancy 侧栏（80% 深灰 + blur 40px + 仅右侧 1px 白 10% 描边）；主按钮为系统蓝填充白字，次按钮为白色 8% 填充；所有交互过渡只改颜色（200ms ease-out），没有位移/缩放。
+- **装饰与内容**：漂浮贴纸、胶带、图钉、卡通小图标、像素徽章等装饰在新主题中隐藏（DOM 与图片文件保留，不影响内容与资源加载）；头像、手账主视觉与照片墙照片等内容图片保留，并置于深色窗口/卡片中（主视觉略微降低亮度与饱和度以融入深色材质）。
 - **主视觉**：默认 `assets/scrapbook.svg` 的配色内嵌在 SVG 中，单独编辑；若在后台替换了自定义主视觉，颜色与画面由上传的图片本身决定，改回默认即可恢复。
 
 ---
@@ -281,7 +282,7 @@ python -m http.server 8766 --bind 127.0.0.1
 
 仓库已配置为 **GitHub Actions 部署模式**（Settings → Pages 的 Source 为 **GitHub Actions**，对应仓库根目录的 `.github/workflows/pages.yml`）：
 
-1. 确认仓库 `main` 分支根目录直接就是本项目内容（`index.html`、`style.css`、`neumorphism.css`、`app.js`、`README.md`、`assets/`、`.github/` 都在根目录，**不要多套一层 `小夏介绍站/` 子目录**；后台还需要 `admin.html`、`admin.css`、`admin-neumorphism.css`、`admin.js`）。
+1. 确认仓库 `main` 分支根目录直接就是本项目内容（`index.html`、`style.css`、`macos-vibrancy.css`、`app.js`、`README.md`、`assets/`、`.github/` 都在根目录，**不要多套一层 `小夏介绍站/` 子目录**；后台还需要 `admin.html`、`admin.css`、`admin-macos-vibrancy.css`、`admin.js`）。
 2. 每次向 `main` 推送后，`.github/workflows/pages.yml` 会自动执行：checkout → configure-pages → upload-pages-artifact（上传整个仓库根目录）→ deploy-pages。不需要手动改 Pages 的 Branch 选项。
 3. 也可以到仓库 **Actions** 页手动运行 **Deploy site to Pages**（`workflow_dispatch`），或查看最近一次运行日志。GitHub-hosted runner 偶尔会排队，遇到 `Queued` 时耐心等待或重新运行即可。
 4. 部署完成后访问 <https://cny919191.github.io/xiaoxia/> 。首次访问如显示 404，稍等片刻刷新，或到 Actions / Settings → Pages 查看状态。
@@ -313,7 +314,7 @@ python -m http.server 8766 --bind 127.0.0.1
 ### 6.2 SVG 贴纸与 Blinkies（子 agent `xiaoxia-artist` 原创）
 
 - `assets/stickers/` 下 10 个贴纸（star、sparkle、bow、moon、flower、heart、cloud、cat、camera、stamp）、`preview.png` 以及 `assets/blinkies/` 下 4 枚像素徽章，全部由子 agent **`xiaoxia-artist`** 用 SVG 代码原创手写绘制：纯矢量、无外部引用、无脚本、无版权角色，不含任何 AI 生图水印。
-- 风格：当前页面以 StyleKit「新拟物派 / Neumorphism」单色基底 + 双阴影呈现；这些原创贴纸/徽章作为素材保留在仓库中（旧主题的装饰性贴纸在页面上隐藏，喜好/徽章图标以灰度低饱和方式呈现），每个贴纸的原始用途见 `assets/stickers/README.md`。
+- 风格：当前页面以 StyleKit「macOS 毛玻璃 / macOS Vibrancy」三层深灰 + 系统级毛玻璃呈现；这些原创贴纸/徽章作为素材保留在仓库中（装饰性贴纸/卡通图标在页面上隐藏，头像、手账主视觉与照片内容保留），每个贴纸的原始用途见 `assets/stickers/README.md`。
 
 ### 6.3 主视觉 `assets/scrapbook.svg`（step-5 手写原创 SVG）
 
