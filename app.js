@@ -13,109 +13,45 @@
     return String(value).padStart(2, '0');
   }
 
-  function uid() {
-    try {
-      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
-        return window.crypto.randomUUID();
-      }
-    } catch (err) {
-      /* 回退到手写 id */
-    }
-    return 'note-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-  }
-
   /* ---------------------------------------------------------
-     1. 留言便签墙（仅存本机 localStorage）
+     1. 留言便签墙（公开：GitHub Issues 持久化，所有人可看）
+        - 读取：GET /repos/cny919191/xiaoxia/issues（未登录可读，只取标题以「[留言] 」开头的 open issue）
+        - 发布：打开 GitHub 新建 Issue 页面（预填标题/正文/颜色标记），提交后刷新即可公开显示
+        - 发帖需要登录 GitHub；查看留言不需要登录
      --------------------------------------------------------- */
-  var GB_KEY = 'xiaoxia.guestbook.v1';
-  var GB_MAX = 24;
   var GB_LENGTH = 80;
+  var GB_MAX = 100;
   var COLORS = ['lav', 'butter', 'peach'];
-  var DEFAULT_HINT = '最多 80 字 · 仅保存在你的浏览器 · 最多 24 张';
-  var STORAGE_HINT = '当前浏览器禁用了本地存储：便签可以贴，但刷新后不会保留。';
+  var GB_REPO = 'cny919191/xiaoxia';
+  var GB_PREFIX = '[留言] ';
+  var GB_ISSUES_API = 'https://api.github.com/repos/' + GB_REPO + '/issues?state=open&per_page=100&sort=created&direction=desc';
+  var GB_NEW_ISSUE = 'https://github.com/' + GB_REPO + '/issues/new';
+  var DEFAULT_HINT = '最多 80 字 · 公开留言保存在 GitHub Issues · 所有人可见';
 
   var gbForm = $('guestForm');
   var gbInput = $('guestInput');
   var gbNotesEl = $('gbNotes');
   var gbEmpty = $('gbEmpty');
   var gbHint = $('gbHint');
+  var gbRefresh = $('gbRefresh');
   var gbNotes = [];
-  var storageOk = true;
+  var gbLoading = false;
+  var gbLoadError = '';
+  var gbRequestSeq = 0;
   var hintTimer = 0;
 
-  function testStorage() {
-    try {
-      var probe = '__xiaoxia_probe__';
-      window.localStorage.setItem(probe, '1');
-      window.localStorage.removeItem(probe);
-      return true;
-    } catch (err) {
-      return false;
-    }
-  }
-
   function setHint(message, warn, hold) {
+    if (!gbHint) {
+      return;
+    }
     window.clearTimeout(hintTimer);
     gbHint.textContent = message;
     gbHint.classList.toggle('is-warn', Boolean(warn));
     if (!hold) {
       hintTimer = window.setTimeout(function () {
-        if (storageOk) {
-          gbHint.textContent = DEFAULT_HINT;
-          gbHint.classList.remove('is-warn');
-        } else {
-          gbHint.textContent = STORAGE_HINT;
-          gbHint.classList.add('is-warn');
-        }
-      }, 3400);
-    }
-  }
-
-  function readNotes() {
-    var raw;
-    try {
-      raw = window.localStorage.getItem(GB_KEY);
-    } catch (err) {
-      storageOk = false;
-      return [];
-    }
-    if (!raw) {
-      return [];
-    }
-    var parsed;
-    try {
-      parsed = JSON.parse(raw);
-    } catch (err) {
-      return [];
-    }
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-    var out = [];
-    parsed.slice(-GB_MAX).forEach(function (item) {
-      if (!item || typeof item.text !== 'string') {
-        return;
-      }
-      var text = item.text.replace(/\s+/g, ' ').trim().slice(0, GB_LENGTH);
-      if (!text) {
-        return;
-      }
-      out.push({
-        id: typeof item.id === 'string' && item.id ? item.id : uid(),
-        text: text,
-        color: COLORS.indexOf(item.color) >= 0 ? item.color : 'lav',
-        time: Number.isFinite(item.time) ? item.time : Date.now()
-      });
-    });
-    return out;
-  }
-
-  function writeNotes() {
-    try {
-      window.localStorage.setItem(GB_KEY, JSON.stringify(gbNotes));
-      return true;
-    } catch (err) {
-      return false;
+        gbHint.textContent = DEFAULT_HINT;
+        gbHint.classList.remove('is-warn');
+      }, 4200);
     }
   }
 
@@ -124,117 +60,186 @@
     if (Number.isNaN(d.getTime())) {
       return '刚刚';
     }
+    var now = new Date();
+    if (d.getFullYear() !== now.getFullYear()) {
+      return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate());
+    }
     return pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   }
 
-  function buildNote(note) {
+  function parseIssueBody(body) {
+    var raw = String(body || '');
+    var colorMatch = raw.match(/xiaoxia-guestbook:\s*color=([a-z]+)/i);
+    var color = colorMatch && COLORS.indexOf(colorMatch[1].toLowerCase()) >= 0 ? colorMatch[1].toLowerCase() : 'lav';
+    var text = raw.replace(/<!--[\s\S]*?-->/g, '').replace(/\r/g, '').trim();
+    if (text.length > GB_LENGTH * 4) {
+      text = text.slice(0, GB_LENGTH * 4) + '…';
+    }
+    return { color: color, text: text };
+  }
+
+  function buildPublicNote(issue) {
+    var parsed = parseIssueBody(issue.body);
+    var fallback = String(issue.title || '').replace(GB_PREFIX, '');
     var card = document.createElement('article');
-    card.className = 'gb-note note-' + note.color;
+    card.className = 'gb-note note-' + parsed.color + ' gb-public-note';
+    card.dataset.issueNumber = String(issue.number);
 
     var text = document.createElement('p');
-    text.textContent = note.text;
+    text.textContent = parsed.text || fallback;
     card.appendChild(text);
 
     var footer = document.createElement('footer');
     var meta = document.createElement('span');
-    meta.textContent = '访客 · ' + formatStamp(note.time);
+    var login = issue.user && issue.user.login ? '@' + issue.user.login : '访客';
+    meta.textContent = login + ' · ' + formatStamp(issue.created_at);
     footer.appendChild(meta);
 
-    var del = document.createElement('button');
-    del.type = 'button';
-    del.className = 'gb-del';
-    del.setAttribute('aria-label', '删除这张便签');
-    del.title = '删除便签';
-    del.textContent = '×';
-    del.addEventListener('click', function () {
-      deleteNote(note.id);
-    });
-    footer.appendChild(del);
+    var link = document.createElement('a');
+    link.className = 'gb-issue-link';
+    link.href = issue.html_url || ('https://github.com/' + GB_REPO + '/issues/' + issue.number);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'GitHub ↗';
+    link.title = '在 GitHub 查看这条公开留言';
+    footer.appendChild(link);
 
     card.appendChild(footer);
     return card;
   }
 
   function renderNotes() {
+    if (!gbNotesEl) {
+      return;
+    }
     gbNotesEl.textContent = '';
-    gbNotes.forEach(function (note) {
-      gbNotesEl.appendChild(buildNote(note));
+    gbNotes.forEach(function (issue) {
+      gbNotesEl.appendChild(buildPublicNote(issue));
     });
-    gbEmpty.hidden = gbNotes.length > 0;
-  }
-
-  function deleteNote(id) {
-    gbNotes = gbNotes.filter(function (note) {
-      return note.id !== id;
-    });
-    var saved = writeNotes();
-    storageOk = saved && storageOk;
-    renderNotes();
-    if (saved) {
-      setHint(DEFAULT_HINT, false, true);
-    } else {
-      setHint(STORAGE_HINT, true, true);
+    if (gbEmpty) {
+      gbEmpty.hidden = gbNotes.length > 0;
     }
   }
 
-  function addNote(text, color) {
-    gbNotes.push({
-      id: uid(),
-      text: text,
-      color: color,
-      time: Date.now()
+  function loadPublicNotes(showLoading) {
+    if (gbLoading || typeof window.fetch !== 'function') {
+      return;
+    }
+    if (window.location && window.location.protocol === 'file:') {
+      gbLoadError = 'file-protocol';
+      setHint('公开留言请通过 http(s) 页面查看（本地预览请用 http://127.0.0.1:8766）。', true, true);
+      return;
+    }
+    gbLoading = true;
+    gbLoadError = '';
+    var seq = ++gbRequestSeq;
+    if (gbRefresh) {
+      gbRefresh.disabled = true;
+      gbRefresh.textContent = '刷新中…';
+    }
+    if (showLoading) {
+      setHint('正在加载公开留言…', false, true);
+    }
+    window.fetch(GB_ISSUES_API + '&_=' + Date.now(), {
+      cache: 'no-store',
+      headers: { 'Accept': 'application/vnd.github+json' }
+    }).then(function (response) {
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status);
+      }
+      return response.json();
+    }).then(function (data) {
+      if (seq !== gbRequestSeq) {
+        return;
+      }
+      var list = Array.isArray(data) ? data : [];
+      gbNotes = list.filter(function (issue) {
+        return issue && typeof issue.title === 'string' && issue.title.indexOf(GB_PREFIX) === 0 && !issue.pull_request;
+      }).slice(0, GB_MAX);
+      renderNotes();
+      if (showLoading) {
+        setHint('公开留言已刷新（当前 ' + gbNotes.length + ' 条）', false);
+      } else if (!gbNotes.length) {
+        setHint(DEFAULT_HINT, false, true);
+      }
+    }).catch(function (err) {
+      if (seq !== gbRequestSeq) {
+        return;
+      }
+      gbLoadError = err && err.message ? err.message : '网络错误';
+      setHint('公开留言加载失败（' + gbLoadError + '），点「刷新公开留言」重试。', true, true);
+    }).then(function () {
+      if (seq !== gbRequestSeq) {
+        return;
+      }
+      gbLoading = false;
+      if (gbRefresh) {
+        gbRefresh.disabled = false;
+        gbRefresh.textContent = '↻ 刷新公开留言';
+      }
     });
-    if (gbNotes.length > GB_MAX) {
-      gbNotes = gbNotes.slice(-GB_MAX);
-    }
-    var saved = writeNotes();
-    if (!saved) {
-      storageOk = false;
-    }
-    renderNotes();
-    if (saved) {
-      setHint('便签贴好啦，谢谢你留下的一句话 ♡', false);
-    } else {
-      setHint(STORAGE_HINT, true, true);
-    }
   }
 
   function handleGuestSubmit(event) {
     event.preventDefault();
-    var text = gbInput.value.replace(/\s+/g, ' ').trim().slice(0, GB_LENGTH);
-    if (!text) {
+    var raw = gbInput.value.replace(/\s+/g, ' ').trim();
+    var chars = Array.from(raw);
+    if (!chars.length) {
       gbForm.classList.remove('is-shaking');
       void gbForm.offsetWidth;
       gbForm.classList.add('is-shaking');
       window.setTimeout(function () {
         gbForm.classList.remove('is-shaking');
       }, 360);
-      setHint('先写点什么，再贴上去吧～', true);
+      setHint('先写点什么，再贴上去吧～', true, true);
       gbInput.focus();
       return;
     }
-    if (gbNotes.length >= GB_MAX) {
-      setHint('便签墙已经贴满啦，先删掉几张再贴吧。', true);
+    if (chars.length > GB_LENGTH) {
+      setHint('最多 ' + GB_LENGTH + ' 个字，请精简一下再发布～', true, true);
+      gbInput.focus();
       return;
     }
+    var text = chars.join('');
     var checked = document.querySelector('input[name="noteColor"]:checked');
     var color = checked && COLORS.indexOf(checked.value) >= 0 ? checked.value : 'lav';
-    addNote(text, color);
+    var title = GB_PREFIX + chars.slice(0, 30).join('') + (chars.length > 30 ? '…' : '');
+    var body = text + '\n\n<!-- xiaoxia-guestbook: color=' + color + ' -->';
+    var url = GB_NEW_ISSUE + '?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
+    var opened = null;
+    try {
+      opened = window.open(url, '_blank');
+    } catch (err) {
+      opened = null;
+    }
+    if (opened) {
+      try {
+        opened.opener = null;
+      } catch (err) {
+        /* 忽略 */
+      }
+    }
+    if (!opened) {
+      setHint('发布页没有打开（可能被浏览器拦截）。请允许本站弹窗，或在新标签页打开 GitHub 发布留言。', true, true);
+      gbInput.focus();
+      return;
+    }
     gbInput.value = '';
+    setHint('已打开 GitHub 发布页：登录并提交 Issue 后，回到这里点「刷新公开留言」即可看到你的公开留言。', false, true);
     gbInput.focus();
   }
 
   if (gbForm) {
     gbForm.addEventListener('submit', handleGuestSubmit);
   }
-  storageOk = testStorage();
-  gbNotes = readNotes();
-  if (!storageOk) {
-    setHint(STORAGE_HINT, true, true);
-  } else {
-    setHint(DEFAULT_HINT, false, true);
+  if (gbRefresh) {
+    gbRefresh.addEventListener('click', function () {
+      loadPublicNotes(true);
+    });
   }
+  setHint(DEFAULT_HINT, false, true);
   renderNotes();
+  loadPublicNotes(false);
 
   /* ---------------------------------------------------------
      2. 吸顶导航高亮 + 回到顶部按钮
@@ -602,9 +607,9 @@
       if (gbCustomHint) {
         DEFAULT_HINT = gbCustomHint;
         window.clearTimeout(hintTimer);
-        if (gbHint) {
-          gbHint.textContent = storageOk ? DEFAULT_HINT : STORAGE_HINT;
-          gbHint.classList.toggle('is-warn', !storageOk);
+        if (gbHint && !gbLoadError) {
+          gbHint.textContent = DEFAULT_HINT;
+          gbHint.classList.remove('is-warn');
         }
       }
     }

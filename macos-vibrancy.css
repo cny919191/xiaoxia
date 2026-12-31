@@ -1151,6 +1151,45 @@ a {
   font-weight: 500 !important;
 }
 
+.gb-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 6px 0 0;
+}
+
+.gb-refresh {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-system-blue);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500 !important;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: color 200ms ease-out;
+}
+
+.gb-refresh:hover {
+  color: #4da6ff;
+  text-decoration: underline;
+}
+
+.gb-refresh:disabled {
+  color: var(--text-quaternary);
+  cursor: default;
+  text-decoration: none;
+}
+
+.gb-public-note {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-quaternary);
+}
+
 .gb-wall {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
@@ -1246,6 +1285,20 @@ a {
   background: rgba(255, 69, 58, 0.18) !important;
   color: var(--color-system-red);
   transform: none;
+}
+
+.gb-issue-link {
+  color: var(--color-system-blue);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 200ms ease-out;
+}
+
+.gb-issue-link:hover {
+  color: #4da6ff;
+  text-decoration: underline;
 }
 
 .gb-empty {

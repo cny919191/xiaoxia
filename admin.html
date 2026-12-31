@@ -220,7 +220,7 @@
             <h2 id="guestAdminTitle">留言便签</h2>
           </div>
         </header>
-        <p class="admin-desc">留言板区块的标题、输入框提示、两张固定便签的文字与署名。访客的便签仍只保存在各自浏览器里。</p>
+        <p class="admin-desc">留言板区块的标题、输入框提示、两张固定便签的文字与署名。访客留言公开保存在本仓库的 GitHub Issues 里（标题以「[留言] 」开头的 open issue），所有人可见；访客发布时需登录 GitHub 提交 Issue，之后回前台点「刷新公开留言」即可看到。</p>
         <div class="fields" data-fields="guestbook"></div>
       </section>
 
@@ -246,7 +246,7 @@
   </main>
 
   <footer class="admin-footer wrap">
-    <p>小夏的小宇宙 · 后台负责编辑 <code>content.json</code> 与上传照片 / 手账主视觉图片；前台页面保持无声音、无外部请求。</p>
+    <p>小夏的小宇宙 · 后台负责编辑 <code>content.json</code> 与上传照片 / 手账主视觉图片；前台页面保持无声音，除留言板公开读取 GitHub Issues 外不产生外部请求。</p>
     <p><a href="https://github.com/cny919191/xiaoxia" target="_blank" rel="noopener">cny919191/xiaoxia ↗</a></p>
   </footer>
 

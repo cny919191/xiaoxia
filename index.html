@@ -285,22 +285,26 @@
           <p class="section-kicker">04 · guestbook</p>
           <h2 id="guestTitle"><span data-text="guestbook.title">贴一张便签再走吧</span><span class="title-spark" aria-hidden="true">✎</span></h2>
         </div>
-        <p class="section-sub" data-text="guestbook.sub">便签只保存在你自己的浏览器里，像一张只属于你的小纸条。</p>
+        <p class="section-sub" data-text="guestbook.sub">留言会公开保存在 GitHub Issues 里，所有人都能看到。</p>
       </header>
 
       <div class="paper-card gb-card">
         <form class="gb-form" id="guestForm" autocomplete="off">
           <label class="sr-only" for="guestInput">写一句想说的话</label>
-          <input id="guestInput" class="gb-input" type="text" maxlength="80" placeholder="写一句想说的话…（最多 80 字）">
+            <input id="guestInput" class="gb-input" type="text" maxlength="80" placeholder="写一句想说的话…（最多 80 字，发布需登录 GitHub）">
           <fieldset class="gb-colors">
             <legend class="sr-only">便签颜色</legend>
             <label class="color-opt"><input type="radio" name="noteColor" value="lav" checked><span class="swatch sw-lav" aria-hidden="true"></span><span class="sr-only">淡紫色</span></label>
             <label class="color-opt"><input type="radio" name="noteColor" value="butter"><span class="swatch sw-butter" aria-hidden="true"></span><span class="sr-only">奶油黄</span></label>
             <label class="color-opt"><input type="radio" name="noteColor" value="peach"><span class="swatch sw-peach" aria-hidden="true"></span><span class="sr-only">蜜桃粉</span></label>
           </fieldset>
-          <button class="btn btn-primary btn-small" type="submit">贴上去 <span aria-hidden="true">✧</span></button>
+          <button class="btn btn-primary btn-small" type="submit" title="打开 GitHub 发布页（需登录 GitHub）">贴上去 <span aria-hidden="true">↗</span></button>
         </form>
-        <p class="gb-hint" id="gbHint">最多 80 字 · 仅保存在你的浏览器 · 最多 24 张</p>
+        <p class="gb-hint" id="gbHint">最多 80 字 · 公开留言（GitHub Issues）· 所有人可见</p>
+        <p class="gb-tools">
+          <button class="link-btn gb-refresh" id="gbRefresh" type="button">↻ 刷新公开留言</button>
+          <span class="gb-public-note">公开留言保存在 GitHub Issues，所有人可见；发布需要登录 GitHub。</span>
+        </p>
 
         <div class="gb-wall" id="gbWall">
           <article class="gb-note note-butter gb-welcome">
@@ -311,12 +315,12 @@
           </article>
           <article class="gb-note note-lav gb-welcome gb-tip">
             <span class="gb-pin gb-pin-heart" aria-hidden="true"><img src="assets/stickers/heart.svg" alt="" width="30" height="30"></span>
-            <p data-text="guestbook.tipText">便签只留在你自己的浏览器里，所以别写重要的小秘密；写一句开心的话就好啦。</p>
+          <p data-text="guestbook.tipText">留言会以 GitHub Issue 公开保存并展示给所有人，请不要写隐私或重要的小秘密；写一句开心的话就好啦。</p>
             <footer><span data-text="guestbook.tipSign">— 小夏的碎碎念</span></footer>
           </article>
           <div class="gb-notes" id="gbNotes"></div>
         </div>
-        <p class="gb-empty" id="gbEmpty">还没有访客便签，第一张留给你啦。</p>
+        <p class="gb-empty" id="gbEmpty">还没有公开留言，第一张留给你啦。</p>
       </div>
     </section>
 
