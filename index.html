@@ -74,12 +74,12 @@
           </div>
 
           <div class="hero-copy">
-            <p class="hero-eyebrow"><span class="status-dot" aria-hidden="true"></span> welcome to my little universe</p>
+            <p class="hero-eyebrow"><span class="status-dot" aria-hidden="true"></span> <span data-text="hero.eyebrow">welcome to my little universe</span></p>
             <h1 id="heroTitle">嗨，我是<br><span class="hero-name">江小夏</span><span class="name-pop" aria-hidden="true">！</span></h1>
-            <p class="hero-handle"><span class="handle">@cny919191</span><span class="handle-dot" aria-hidden="true">·</span>夜行性创作者</p>
-            <p class="hero-intro">一个喜欢把小事做得刚刚好的夜猫子。爱折腾工具、写点小代码、听无损音乐，也爱在夜里收集一点星光。</p>
+            <p class="hero-handle"><span class="handle" data-text="hero.handle">@cny919191</span><span class="handle-dot" aria-hidden="true">·</span><span data-text="hero.handleNote">夜行性创作者</span></p>
+            <p class="hero-intro" data-text="hero.intro">一个喜欢把小事做得刚刚好的夜猫子。爱折腾工具、写点小代码、听无损音乐，也爱在夜里收集一点星光。</p>
 
-            <div class="hero-tags" aria-label="我的标签">
+            <div class="hero-tags" id="heroTags" aria-label="我的标签">
               <span class="tag tag-lav">#细节控</span>
               <span class="tag tag-butter">#夜猫子</span>
               <span class="tag tag-peach">#无损音乐</span>
@@ -117,36 +117,38 @@
       <header class="section-head">
         <div>
           <p class="section-kicker">01 · about me</p>
-          <h2 id="aboutTitle">关于我这件小事<span class="title-spark" aria-hidden="true">✧</span></h2>
+          <h2 id="aboutTitle"><span data-text="about.title">关于我这件小事</span><span class="title-spark" aria-hidden="true">✧</span></h2>
         </div>
-        <p class="section-sub">不认识也没关系，从这里开始就好。</p>
+        <p class="section-sub" data-text="about.sub">不认识也没关系，从这里开始就好。</p>
       </header>
 
       <div class="about-grid">
         <article class="paper-card about-note">
           <span class="pin" aria-hidden="true"><img src="assets/stickers/star.svg" alt="" width="44" height="44"></span>
-          <h3 class="card-title">你好呀，我是小夏</h3>
-          <p>一个喜欢把东西“再改好一点点”的人。平时爱写点小工具、搭搭小网站、研究音频和排版，也喜欢收集各种亮晶晶的小玩意。</p>
-          <p>做事比较直接，喜欢顺手、顺眼、刚刚好；偶尔会为了一个像素或一个音符纠结很久——但这就是我喜欢的部分。</p>
+          <h3 class="card-title" data-text="about.heading">你好呀，我是小夏</h3>
+          <div class="about-paragraphs" id="aboutParagraphs">
+            <p>一个喜欢把东西“再改好一点点”的人。平时爱写点小工具、搭搭小网站、研究音频和排版，也喜欢收集各种亮晶晶的小玩意。</p>
+            <p>做事比较直接，喜欢顺手、顺眼、刚刚好；偶尔会为了一个像素或一个音符纠结很久——但这就是我喜欢的部分。</p>
+          </div>
 
-          <dl class="facts">
+          <dl class="facts" id="aboutFacts">
             <div><dt>名字</dt><dd>江小夏 / XiaoXia</dd></div>
             <div><dt>属性</dt><dd>夜行性 · 细节控 · 工具爱好者</dd></div>
             <div><dt>状态</dt><dd>正在把想法一个个变成现实</dd></div>
             <div><dt>信条</dt><dd>慢慢来，也是一种前进。</dd></div>
           </dl>
 
-          <p class="signature">— 小夏 <span aria-hidden="true">♡</span></p>
+          <p class="signature"><span class="sig-text" data-text="about.signature">— 小夏</span> <span class="sig-heart" aria-hidden="true">♡</span></p>
           <img class="about-sticker" src="assets/stickers/flower.svg" alt="" aria-hidden="true" width="78" height="78">
         </article>
 
         <div class="about-side">
           <article class="paper-card currently-card">
             <div class="card-head-small">
-              <h3 class="card-title">currently…</h3>
+              <h3 class="card-title" data-text="about.currentlyTitle">currently…</h3>
               <img src="assets/stickers/moon.svg" alt="" aria-hidden="true" width="54" height="54">
             </div>
-            <ul class="current-list">
+            <ul class="current-list" id="currentlyList">
               <li>
                 <span class="cur-dot" aria-hidden="true"></span>
                 <div><strong>最近在做</strong><p>拾光小站：一个可以离线使用的专注小站，装着番茄钟、待办、随手记和环境音。</p></div>
@@ -167,8 +169,8 @@
           </article>
 
           <article class="paper-card mini-note">
-            <h3 class="card-title">我的成分表</h3>
-            <div class="chips" aria-label="兴趣标签">
+            <h3 class="card-title" data-text="about.chipsTitle">我的成分表</h3>
+            <div class="chips" id="aboutChips" aria-label="兴趣标签">
               <span class="chip chip-lav">#无损音乐</span>
               <span class="chip chip-butter">#摄影</span>
               <span class="chip chip-peach">#独立游戏</span>
@@ -178,7 +180,7 @@
               <span class="chip chip-peach">#猫</span>
               <span class="chip chip-butter">#慢慢来</span>
             </div>
-            <p class="mini-note-foot">也许我们会在某个标签上遇到 :)</p>
+            <p class="mini-note-foot" data-text="about.chipsFoot">也许我们会在某个标签上遇到 :)</p>
           </article>
         </div>
       </div>
@@ -189,12 +191,12 @@
       <header class="section-head">
         <div>
           <p class="section-kicker">02 · my favorite things</p>
-          <h2 id="favTitle">喜欢的东西，要摆出来<span class="title-spark" aria-hidden="true">♡</span></h2>
+          <h2 id="favTitle"><span data-text="favorites.title">喜欢的东西，要摆出来</span><span class="title-spark" aria-hidden="true">♡</span></h2>
         </div>
-        <p class="section-sub">一点点偏心，一点点执念。</p>
+        <p class="section-sub" data-text="favorites.sub">一点点偏心，一点点执念。</p>
       </header>
 
-      <div class="fav-grid">
+      <div class="fav-grid" id="favGrid">
         <article class="fav-card fav-lav">
           <span class="fav-num" aria-hidden="true">01</span>
           <img class="fav-icon" src="assets/stickers/heart.svg" alt="" aria-hidden="true" width="66" height="66">
@@ -238,9 +240,9 @@
       <header class="section-head">
         <div>
           <p class="section-kicker">03 · photo wall</p>
-          <h2 id="photosTitle">照片还在冲印中…<span class="title-spark" aria-hidden="true">✿</span></h2>
+          <h2 id="photosTitle"><span data-text="photos.title">照片还在冲印中…</span><span class="title-spark" aria-hidden="true">✿</span></h2>
         </div>
-        <p class="section-sub">好看的瞬间值得等一等，照片之后会慢慢补上。</p>
+        <p class="section-sub" data-text="photos.sub">好看的瞬间值得等一等，照片之后会慢慢补上。</p>
       </header>
 
       <div class="photo-wall" id="photoWall">
@@ -250,7 +252,7 @@
             <img src="assets/stickers/camera.svg" alt="" aria-hidden="true" width="78" height="78">
             <span>照片 01<small>正在冲印中…</small></span>
           </div>
-          <figcaption>— 留一格给好看的光 —</figcaption>
+          <figcaption data-photo-caption="0">— 留一格给好看的光 —</figcaption>
         </figure>
 
         <figure class="polaroid polaroid-2">
@@ -259,7 +261,7 @@
             <img src="assets/stickers/sparkle.svg" alt="" aria-hidden="true" width="78" height="78">
             <span>照片 02<small>正在冲印中…</small></span>
           </div>
-          <figcaption>— 把开心的瞬间贴在显眼处 —</figcaption>
+          <figcaption data-photo-caption="1">— 把开心的瞬间贴在显眼处 —</figcaption>
         </figure>
 
         <figure class="polaroid polaroid-3">
@@ -268,10 +270,10 @@
             <img src="assets/stickers/flower.svg" alt="" aria-hidden="true" width="78" height="78">
             <span>照片 03<small>正在冲印中…</small></span>
           </div>
-          <figcaption>— 等一阵风，也等一张照片 —</figcaption>
+          <figcaption data-photo-caption="2">— 等一阵风，也等一张照片 —</figcaption>
         </figure>
       </div>
-      <p class="photo-note"><img src="assets/stickers/star.svg" alt="" aria-hidden="true" width="20" height="20"> 照片还没到齐，等它们到了，这里就会亮起来。</p>
+      <p class="photo-note"><img src="assets/stickers/star.svg" alt="" aria-hidden="true" width="20" height="20"> <span data-text="photos.note">照片还没到齐，等它们到了，这里就会亮起来。</span></p>
     </section>
 
     <!-- Guestbook -->
@@ -279,9 +281,9 @@
       <header class="section-head">
         <div>
           <p class="section-kicker">04 · guestbook</p>
-          <h2 id="guestTitle">贴一张便签再走吧<span class="title-spark" aria-hidden="true">✎</span></h2>
+          <h2 id="guestTitle"><span data-text="guestbook.title">贴一张便签再走吧</span><span class="title-spark" aria-hidden="true">✎</span></h2>
         </div>
-        <p class="section-sub">便签只保存在你自己的浏览器里，像一张只属于你的小纸条。</p>
+        <p class="section-sub" data-text="guestbook.sub">便签只保存在你自己的浏览器里，像一张只属于你的小纸条。</p>
       </header>
 
       <div class="paper-card gb-card">
@@ -301,13 +303,14 @@
         <div class="gb-wall" id="gbWall">
           <article class="gb-note note-butter gb-welcome">
             <span class="gb-pin" aria-hidden="true"><img src="assets/stickers/star.svg" alt="" width="30" height="30"></span>
-            <p>欢迎来到我的小角落～<br>慢慢逛，别客气，喜欢的话就留下一句话吧。</p>
-            <footer><span>— 小夏</span></footer>
+            <p data-text="guestbook.welcomeText">欢迎来到我的小角落～
+慢慢逛，别客气，喜欢的话就留下一句话吧。</p>
+            <footer><span data-text="guestbook.welcomeSign">— 小夏</span></footer>
           </article>
           <article class="gb-note note-lav gb-welcome gb-tip">
             <span class="gb-pin gb-pin-heart" aria-hidden="true"><img src="assets/stickers/heart.svg" alt="" width="30" height="30"></span>
-            <p>便签只留在你自己的浏览器里，所以别写重要的小秘密；写一句开心的话就好啦。</p>
-            <footer><span>— 小夏的碎碎念</span></footer>
+            <p data-text="guestbook.tipText">便签只留在你自己的浏览器里，所以别写重要的小秘密；写一句开心的话就好啦。</p>
+            <footer><span data-text="guestbook.tipSign">— 小夏的碎碎念</span></footer>
           </article>
           <div class="gb-notes" id="gbNotes"></div>
         </div>
@@ -321,14 +324,14 @@
         <img class="find-cloud" src="assets/stickers/cloud.svg" alt="" aria-hidden="true" width="110" height="110">
         <img class="find-bow" src="assets/stickers/bow.svg" alt="" aria-hidden="true" width="78" height="78">
         <p class="section-kicker">05 · say hello</p>
-        <h2 id="findTitle">在星空的这一头找到我</h2>
-        <p class="find-copy">想聊工具、音乐、网站，或者只是想打个招呼，都欢迎来 GitHub 找我。也可以回到上面的留言板，留一张小便签。</p>
+        <h2 id="findTitle" data-text="findme.title">在星空的这一头找到我</h2>
+        <p class="find-copy" data-text="findme.copy">想聊工具、音乐、网站，或者只是想打个招呼，都欢迎来 GitHub 找我。也可以回到上面的留言板，留一张小便签。</p>
         <div class="find-links">
           <a class="btn btn-primary" href="https://github.com/cny919191" target="_blank" rel="noopener noreferrer">GitHub · cny919191 <span aria-hidden="true">↗</span></a>
           <a class="btn btn-ghost" href="#guestbook">留张便签 <span aria-hidden="true">✎</span></a>
           <a class="btn btn-ghost" href="#top">回到顶端 <span aria-hidden="true">↑</span></a>
         </div>
-        <p class="find-foot">✧ 这个页面没有统计、没有广告，也没有偷偷跟着你的小尾巴。</p>
+        <p class="find-foot" data-text="findme.foot">✧ 这个页面没有统计、没有广告，也没有偷偷跟着你的小尾巴。</p>
       </div>
     </section>
   </main>
@@ -338,9 +341,9 @@
       <img src="assets/stickers/stamp.svg" alt="" width="72" height="84">
     </div>
     <div class="footer-text">
-      <p class="footer-line">© 2026 江小夏 · 用星光、CSS 和一点点固执搭成</p>
-      <p class="footer-meta">No trackers · No ads · Best viewed with Firefox <span aria-hidden="true">♡</span></p>
-      <p class="footer-meta"><a href="https://github.com/cny919191/xiaoxia" target="_blank" rel="noopener noreferrer">source on GitHub ↗</a> <span aria-hidden="true">·</span> last updated 2026.12.30</p>
+      <p class="footer-line" data-text="footer.line">© 2026 江小夏 · 用星光、CSS 和一点点固执搭成</p>
+      <p class="footer-meta" data-text="footer.meta1">No trackers · No ads · Best viewed with Firefox ♡</p>
+      <p class="footer-meta"><a href="https://github.com/cny919191/xiaoxia" target="_blank" rel="noopener noreferrer">source on GitHub ↗</a> <span data-text="footer.meta2">· last updated 2026.12.31</span></p>
     </div>
     <img class="footer-flower" src="assets/stickers/flower.svg" alt="" aria-hidden="true" width="54" height="54">
   </footer>

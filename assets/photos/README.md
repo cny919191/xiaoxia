@@ -21,3 +21,5 @@
 4. 把下方 `figcaption` 里的占位句子换成照片说明。
 
 样式里已有 `.photo-slot.has-photo` 与 `.photo-slot.has-photo .photo-real` 规则，会自动让照片铺满相框并去掉虚线与背景。
+
+> 注意：照片墙标题、副标题、三个 `figcaption` 图注和收尾说明会被 `content.json` 的 `photos` 字段覆盖。替换照片时，请在后台 `admin.html` 的「07 · 照片墙」里同步修改图注/标题，或直接改 `content.json`；只改 `index.html` 的默认文字线上会被旧值覆盖。

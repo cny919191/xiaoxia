@@ -4,13 +4,14 @@
 >
 > - 仓库：<https://github.com/cny919191/xiaoxia>
 > - GitHub Pages 地址：<https://cny919191.github.io/xiaoxia/>
+> - 编辑后台：<https://cny919191.github.io/xiaoxia/admin.html>（改全站文案与顶部滑动字幕；在浏览器里填入只授权本仓库的 GitHub Token 即可保存）
 > - 目标浏览器：Firefox 162.0.2（整站交互验收完成；使用标准 Web API，Chromium / Edge 未单独做整站回归）
 
 ---
 
 ## 1. 项目简介
 
-「小夏的小宇宙」是一个**单页纯静态个人主页**，用原生 HTML + CSS + JavaScript 手写而成：无框架、无构建步骤、无依赖、无外部请求。整个站点只有 `index.html`、`style.css`、`app.js` 三个代码文件和 `assets/` 下的图片素材，克隆或拷贝目录即可运行，也可以直接托管到 GitHub Pages。
+「小夏的小宇宙」是一个**单页纯静态个人主页**，用原生 HTML + CSS + JavaScript 手写而成：无框架、无构建步骤、无依赖、无外部请求。页面结构在 `index.html` / `style.css` / `app.js`，可编辑的站内文案与顶部字幕集中放在 `content.json`（前台加载后覆盖 HTML 里的默认兜底文案；后台 `admin.html` 可修改并提交它）。整个站点只有这些静态文件和 `assets/` 下的图片素材，克隆或拷贝目录即可运行，也可以直接托管到 GitHub Pages。
 
 页面从上到下依次是：
 
@@ -53,6 +54,8 @@
 | 功能 | 实现方式 | 说明 |
 |---|---|---|
 | 顶部跑马灯 | CSS 动画，`aria-hidden` 装饰 | 纯视觉，不承载信息 |
+| 顶部滑动字幕（可编辑） | `content.json` 的 `ticker` 数组在加载后填充 `.ticker-track` 的两个 `span`（同文两份实现无缝循环） | 在 `admin.html` 的「顶部滑动字幕」里每行填一条；改完保存即可 |
+| 编辑后台 | `admin.html` + `admin.css` + `admin.js`，调用 GitHub Contents API 提交 `content.json` | 公开静态页面、不含密钥；Token 仅存于操作者浏览器；保存后自动触发 Pages 部署；见 4.1 |
 | 吸顶导航高亮 | `app.js` 监听滚动，按区块位置给当前链接加 `is-active` 与 `aria-current="location"` | 覆盖 `about` / `favorites` / `photos` / `guestbook` / `findme`；页面最顶部时不强行高亮；滚到页面底部时高亮「找到我」 |
 | 回顶按钮 `#toTop` | `app.js` 切换 `.is-visible` | 页面滚动超过 520px 后出现，点击平滑回到顶部（`prefers-reduced-motion` 下改为瞬间跳转） |
 | 人物画像 | `<picture>`：优先 `assets/portrait.webp`，回退 `assets/portrait.jpg` | 两张均为 1200×1200；首屏图带 `fetchpriority="high"` |
@@ -107,9 +110,14 @@
 小夏介绍站/
 ├── .github/
 │   └── workflows/pages.yml  # GitHub Actions：push 到 main 时自动部署 GitHub Pages
-├── index.html              # 单页结构与全部文案（约 350 行）
+├── .nojekyll               # 告诉 GitHub Pages 原样发布静态文件，不跑 Jekyll
+├── index.html              # 单页结构与默认兜底文案（约 350 行）
 ├── style.css               # 全部样式：配色变量、布局、组件、响应式、reduced-motion（约 2200 行）
-├── app.js                  # 交互：留言便签（localStorage）、吸顶导航高亮、回顶按钮
+├── app.js                  # 交互：读取 content.json 填充文案、留言便签、吸顶导航高亮、回顶按钮
+├── content.json            # 可编辑文案：meta / 顶部字幕 / hero / about / favorites / photos / guestbook / findme / footer
+├── admin.html              # 编辑后台页面（表单 + 预览 + 保存发布）
+├── admin.css               # 后台样式（与前台同一套配色和字体栈）
+├── admin.js                # 后台逻辑：字段渲染、实时字幕预览、Token、GitHub 提交、上线轮询、导入导出
 ├── README.md               # 本文件
 └── assets/
     ├── portrait.webp       # 人物画像 · WebP 主用（1200×1200，约 80 KB）
@@ -139,7 +147,45 @@
 
 ## 4. 更新与维护
 
-### 4.1 照片墙替换步骤
+### 4.1 用后台修改全站文案与顶部滑动字幕（推荐）
+
+后台地址：<https://cny919191.github.io/xiaoxia/admin.html>（也可以本地用 `http://127.0.0.1:8766/admin.html` 打开；未放在前台导航里，知道地址即可）。
+
+**第一次使用前准备 Token：**
+
+1. 登录 GitHub，打开 **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**。
+2. **Repository access** 选 `Only select repositories`，只勾 `cny919191/xiaoxia`。
+3. **Repository permissions**：`Contents` → **Read and write**；`Metadata` → **Read-only**（会自动选中）；其它保持 `No access`。
+4. 点 **Generate token** 并复制（`github_pat_…`）。如果想省事，经典 PAT 勾选 `repo` 也能用，但它权限更宽，用完更应尽快吊销。
+5. 打开后台 →「01 · 发布设置」→ 贴入 Token。**公共电脑不要勾「记住 Token」**；不勾时只保存在当前标签页的 `sessionStorage`，关掉浏览器就没了。点「清除已保存的 Token」可随时清除。
+
+**怎么改、怎么发布：**
+
+- 在后台右侧直接改文字；顶部滑动字幕在「02 · 顶部滑动字幕」里，**每行一条**，下方有实时预览。
+- 改完点右上角 **保存并发布**（或按 `Ctrl + S`）。后台会把新的 `content.json` 通过 GitHub Contents API 提交到仓库 `main`，并自动触发 `.github/workflows/pages.yml` 重新部署。
+- 提交后页面顶部先显示「已提交 · 等待部署」，后台随后每 5 秒检查线上 `content.json`，通常 1–2 分钟会变成「已发布并上线 ✓」。若超过两分钟仍显示排队，可点提示里的 Actions 链接查看部署进度。
+- 左侧提供「导出 JSON 备份 / 导入 JSON / 撤销未保存修改」，方便离线保存或恢复。修改后尚未保存就离开页面时，浏览器会弹出确认。
+
+**后台可编辑范围（全部写入 `content.json`）：**
+
+| 后台分区 | 字段内容 |
+|---|---|
+| 02 · 顶部滑动字幕 | `ticker`：一条一行；前台自动拼接并复制两份循环滚动 |
+| 03 · 标题与描述 | `meta.title`、`meta.description`（同时更新 `document.title` 与 description/og 描述） |
+| 04 · 首屏 Hero | 眉题、标题前半句、名字、账号、身份短句、自我介绍、标签（标签可增减行） |
+| 05 · 关于我 | 区块标题/副标题、名片标题、正文段落、4 条资料卡、currently 标题与 4 条近况、成分表标题/标签/底部小字、署名 |
+| 06 · 喜欢的东西 | 4 张喜好卡的标题、说明、底部小标签（图标与配色按 1–4 顺序固定） |
+| 07 · 照片墙 | 区块标题/副标题、3 条拍立得图注、收尾说明（**真实照片文件仍按 4.2 手动替换**） |
+| 08 · 留言便签 | 标题/副标题、输入框占位与提示、两张固定便签的文字与署名 |
+| 09 · 找到我 / 页脚 | 「找到我」标题/正文/脚注；页脚版权行、标语、更新日期 |
+
+不在后台范围：GitHub 外链地址、导航/按钮等固定结构与图标、照片与贴纸文件替换、配色与 CSS 布局（这些按下表直接改代码或素材）。
+
+> **重要**：前台的可编辑文案以 `content.json` 为准。只改 `index.html` 里对应的默认文字不会覆盖 `content.json` 里的旧值——请用后台改，或直接改 `content.json` 并提交。
+>
+> **安全**：`admin.html` 本身是公开静态页面、不含任何密钥；Token 只保存在你的浏览器里，保存时直接请求 `api.github.com`，不经过第三方服务器。不要在公共电脑勾选「记住」；不用时建议到 GitHub 设置里吊销 Token，或换成仅授权此仓库的细粒度 Token。
+
+### 4.2 照片墙替换步骤
 
 照片墙位于 `index.html` 的 `<!-- Photos -->` 注释下方：`<div class="photo-wall" id="photoWall">` 里现在有 3 个 `<figure class="polaroid polaroid-1/2/3">`，每个里面有一个占位槽：
 
@@ -169,30 +215,28 @@
 5. **改收尾文案**：3 张都替换完后，把 `<p class="photo-note">…照片还没到齐，等它们到了，这里就会亮起来。</p>` 改成合适的话或直接删除；照片墙标题 `#photosTitle`「照片还在冲印中…」和副标题 `.section-sub` 也可按需改成「我的照片」之类。
 6. **本地验证**：刷新本地预览，确认照片铺满槽位、不变形不溢出、无横向滚动条；手机宽度也看一眼。
 
+> **注意**：照片墙标题、副标题、三个拍立得图注和收尾说明都由 `content.json` 的 `photos` 字段在加载后覆盖（`index.html` 里的文字只是兜底）。替换照片时，图注/标题请同时在后台「07 · 照片墙」里改，或直接改 `content.json`，否则线上仍显示旧文案。
+
 增删照片位：复制/删除整个 `<figure class="polaroid polaroid-N">` 块即可，保持 `polaroid-N` 与 `data-photo-slot="N"` 序号不重复，网格会自动排布（桌面端 3 列）。`style.css` 里为 `.polaroid-1/2/3` 写了轻微旋转角度，若新增 4 号可在 CSS 里补一条相应规则（不补也能正常显示）。
 
-### 4.2 文字、链接修改入口
+### 4.3 文案与链接入口
 
-全部文案都在 `index.html` 里，按 HTML 注释定位即可：
+顶部滑动字幕与主要区块文案已由 `content.json` 驱动，优先用后台（4.1）修改。品牌名、导航、按钮、区块小标题、图标等固定元素仍在 `index.html` 里；直接改 HTML 时按下面位置定位（其中带 `data-text` 的默认文字只是首屏/读取失败时的兜底，线上以 `content.json` 为准）：
 
 | 要改什么 | 位置 |
 |---|---|
-| 页面标题 / 描述 / 社交卡片元数据 | `<head>` 的 `<title>`、`meta[name="description"]`、`og:title`、`og:description`、`og:url`、`og:image`、`theme-color` |
-| 顶部跑马灯文字 | `.ticker-track` 里的两个 `<span>`（两份文字要一致，滚动才无缝） |
-| 品牌名 / 导航文字 | `.nav-brand`、`.nav-links`（`href="#区块id"` 与 `data-nav="区块id"` 要对应） |
-| Hero 标题、身份、简介、标签、按钮 | `#heroTitle`、`.hero-handle`、`.hero-intro`、`.hero-tags`、`.hero-actions`；人物图 `alt` 在 `.portrait-img` |
-| 手账主视觉图注 | `.scrapbook-figure figcaption` |
-| 关于我 / currently / 成分表 | `#about` 区块内的 `.about-note`、`.currently-card`、`.mini-note` |
-| 喜欢的东西 4 张卡 | `#favorites` 的 `.fav-card`（图标引用 `assets/stickers/*.svg`） |
-| 照片墙 | 见 4.1 |
-| 留言板提示、固定欢迎便签 | `#guestForm` 的 `placeholder`、`#gbHint` 默认文字、`#gbWall` 里两篇 `.gb-welcome`；改字数/张数上限时同步改 `index.html` 的 `maxlength="80"` 与 `app.js` 顶部的 `GB_MAX`（默认 24）、`GB_LENGTH`（默认 80）、`DEFAULT_HINT`、`STORAGE_HINT` |
-| 「找到我」文案与按钮 | `#findme` 区块（`.find-copy`、`.find-links`、`.find-foot`） |
-| 页脚版权与更新时间 | `.site-footer` 里的 `.footer-line`、`.footer-meta`、「last updated 2026.12.30」（日期是手写的，更新内容后记得顺手改） |
+| 页面标题 / 描述 / 社交卡片元数据 | 标题与描述用后台「页面标题与描述」（写入 `content.json` 的 `meta`）；`og:url`、`og:image` 仍是 `<head>` 里的固定元数据，换仓库名或域名时手改 |
+| 顶部滑动字幕 | 后台「02 · 顶部滑动字幕」（`content.json` 的 `ticker`）；`index.html` 里 `.ticker-track` 两份 `<span>` 只是默认兜底文案 |
+| 品牌名 / 导航 / 按钮 / 区块小标题 | `index.html` 的 `.nav-brand`、`.nav-links`、`.hero-actions`、`.section-kicker` 等固定结构；改导航时 `href="#区块id"` 与 `data-nav="区块id"` 要对应 |
+| Hero / 关于我 / 喜欢的东西 / 照片墙 / 留言 / 找到我 / 页脚的主要文案 | 后台对应分区（写入 `content.json`）；`index.html` 中带 `data-text` / `data-photo-caption` 的元素只是无 JS 或读取失败时的默认兜底 |
+| 手账主视觉图注 | `.scrapbook-figure figcaption`（固定文案，不在后台） |
+| 照片墙真实照片与相框结构 | 见 4.2，仍要改 `index.html` + 上传 `assets/photos/` |
+| 留言字数 / 张数上限 | 改 `index.html` 的 `maxlength="80"` 与 `app.js` 的 `GB_MAX`（默认 24）、`GB_LENGTH`（默认 80）；常规占位/提示/固定便签文字在后台「留言便签」里改 |
 | 外链 | 只有 GitHub 主页 `https://github.com/cny919191`（Hero 按钮、找到我按钮）和仓库 `https://github.com/cny919191/xiaoxia`（页脚 source 链接）；若仓库改名，同时改 `og:url` 与 `og:image` |
 | 新增导航区块 | 在 `.nav-links` 加 `<a href="#新id" data-nav="新id">`，给新 `<section>` 设同 `id`，并把该 `id` 加进 `app.js` 里 `sections = [...]` 数组 |
 | 滚动高亮阈值 / 回顶按钮出现时机 | `app.js` 的 `updateScrollUI()`：探测偏移 `150`、滚到距底 `4px` 内视为最后一节、回顶出现阈值 `520` |
 
-### 4.3 配色与样式修改入口
+### 4.4 配色与样式修改入口
 
 - **全站主色**：`style.css` 顶部 `:root` 的 CSS 变量集中管理——`--ink`（深靛描边/主文字 `#2a2442`）、`--indigo`、`--paper`、`--cream`、`--lav`、`--lav-light`、`--butter`、`--peach`、`--rose`、`--rose-deep`、`--mint`、`--sky` 等。改变量即可换掉大部分配色，不必动 HTML。
 - **字体栈**：同上 `:root` 的 `--font-sans` / `--font-serif` / `--font-mono`。
@@ -213,7 +257,7 @@ python -m http.server 8766 --bind 127.0.0.1
 
 然后用浏览器打开 <http://127.0.0.1:8766/> 。（若系统里 `python` 不是可用命令，换成 `py -3 -m http.server 8766 --bind 127.0.0.1` 或本机 Python 解释器的完整路径；停止服务按 `Ctrl+C`。换端口时注意 localStorage 数据按 origin 隔离，便签会「看不到」旧的，见 7.2。）
 
-也可以直接双击 `index.html` 用 `file://` 打开浏览，但推荐用上面的本地服务器预览，更加接近线上环境。
+也可以直接双击 `index.html` 用 `file://` 打开浏览，但这种方式浏览器会禁止读取 `content.json`，页面只显示 HTML 里的默认兜底文案、后台也不可用；要检查可编辑文案或后台，请使用上面的本地 HTTP 服务或线上地址。
 
 ### 5.2 部署到 GitHub Pages
 
@@ -278,18 +322,23 @@ python -m http.server 8766 --bind 127.0.0.1
 
 - 目标浏览器：**Firefox 162.0.2**（页脚也写着 “Best viewed with Firefox”）；整站交互验收在 Firefox 上完成，Chromium / Edge 未单独做整站回归；不支持 IE。
 - **最终断言数量与通过情况以 `测试文件\小夏介绍站构建\result.json` 为准**（工作区路径：`D:\python\测试文件\小夏介绍站构建\result.json`）。本 README 不抄录、不估算断言数字——数字会随验收脚本调整而变化，请直接查看该文件。
-- 测试目录 `测试文件\小夏介绍站构建\` 里还留有验收脚本、截图与生成记录（如 `verify_xiaoxia.mjs`、`shoot_xiaoxia.mjs` 等），复验或追溯素材来源时看那里；这些文件不属于站点，不部署。
+- 后台相关验收结果也放在同一目录：`content_override_result.json`（改 `content.json` 后前台各区块覆盖）、`admin_local_result.json`（后台表单/预览/校验/移动端）、`admin_save_result.json`（后台真实提交到临时分支 `admin-test` 后即删除，不动 `main`）。
+- 测试目录 `测试文件\小夏介绍站构建\` 里还留有验收脚本、截图与生成记录（如 `verify_xiaoxia.mjs`、`verify_admin_local.mjs`、`verify_admin_save.mjs`、`verify_content_override.mjs`、`shoot_xiaoxia.mjs` 等），复验或追溯素材来源时看那里；这些文件不属于站点，不部署。
 
 ### 7.2 已知事项与限制
 
 1. **便签只保存在本机浏览器**：留言数据存在访客本机的 `localStorage`（键 `xiaoxia.guestbook.v1`），不会同步到其他设备，也不会被站主看到——其他人访问页面时看到的只有他们自己的便签。换浏览器、换设备、清除站点数据/缓存，或使用无痕模式后关闭，便签都会丢失。页面里两张固定欢迎便签写死在 HTML 中，不受影响。请提醒访客不要在便签里写重要秘密。
 2. **localStorage 按 origin 隔离**：直接双击 `file://` 打开、`http://127.0.0.1:8766/`、`http://127.0.0.1:其他端口/`、`https://cny919191.github.io/xiaoxia/` 各自是不同 origin，彼此的便签互不可见；换端口/换地址后「原来的便签不见了」属于浏览器机制，不是 bug。
-3. **照片墙仍是占位**：3 个槽位目前显示「照片 0N 正在冲印中…」，`assets/photos/` 里目前只有放置说明 `README.md`，等待用户提供真实照片后按 4.1 替换。
+3. **照片墙仍是占位**：3 个槽位目前显示「照片 0N 正在冲印中…」，`assets/photos/` 里目前只有放置说明 `README.md`，等待用户提供真实照片后按 4.2 替换；照片墙标题/图注的文案由 `content.json` 的 `photos` 字段覆盖，替换照片时请在后台或 `content.json` 同步改文案。
 4. **无声音/无音频是用户明确要求**：页面没有任何播放器、点歌台、背景音乐、音效、`<audio>` 或 Web Audio 代码；后续维护请保持这一点。**如以后想新增任何声音功能，请先重新征得用户同意。**
 5. **没有暗黑模式**：仅浅色手账主题，无主题切换，不随系统外观变化。
 6. **字体来自系统回退**：不加载外部字体，不同系统/未安装 Noto、雅黑、苹方等字体时字形会有细微差异，属预期现象。
 7. **贴纸/徽章/主视觉是 SVG**：请保持 SVG 原样使用，不要替换成带白底的栅格图（会破坏透明叠加效果）；4 枚 blinkies 设计显示尺寸为 88×31，若要放大展示请加 `image-rendering: pixelated`，不要直接大幅放大发虚/糊掉。
-8. **页脚更新日期是手写的**：「last updated 2026.12.30」不会自动变化，更新内容时记得手动改。
+8. **页脚更新日期是手写的**：「last updated 2026.12.31」可在后台「找到我 / 页脚」里改，属于固定文本，不会自动变化；更新内容后记得顺手改。
 9. **`og:url` / `og:image` 是绝对地址**：换仓库名或自定义域名时需同步修改，否则社交卡片预览会指向旧地址。
 10. **个人信息边界**：页面只公开 GitHub 账号 `cny919191` 与昵称「江小夏」，没有邮箱、住址、其他社交账号；请勿自行向页面补充未经用户确认的个人信息。
 11. **无后端、无审核**：便签没有服务器存储、没有内容审核与防刷机制，仅适合朋友间轻松留言；不要把该便签墙当作正式留言系统或数据收集工具。
+12. **页面文案由 `content.json` 驱动**：`file://` 直接双击打开时浏览器禁止 `fetch`，只会显示 HTML 里的默认兜底文案，修改 `content.json` 不生效，后台也不能用；线上 `https://cny919191.github.io/xiaoxia/` 与本地 HTTP 服务正常。若直接改 HTML 而不改 `content.json`，线上旧值仍会覆盖对应文案——请用后台（4.1）或同步修改。
+13. **后台是公开静态页**：任何人知道 `/admin.html` 地址都能打开页面，但没有 Token 无法提交；Token 只存在操作者浏览器，保存时直接发请求到 `api.github.com`。不要在公共电脑勾选「记住 Token」，用后建议吊销。后台只改 `content.json`，不能上传照片或改样式；照片按 4.2 手动替换。
+14. **后台保存后的上线延迟**：提交成功后要等 GitHub Actions 的 Pages workflow 完成才上线；后台会轮询线上 `content.json` 约 2 分钟，超时会提示查看 Actions。若 GitHub Actions 正在排队，请耐心等待或手动重跑 workflow。
+15. **后台本地存储**：「记住 Token」才写入 `localStorage`（键 `xiaoxia.admin.token`），不勾时写入 `sessionStorage`、关闭标签页即失效；「导出 JSON」只导出当前编辑内容，不包含 Token；导入 JSON 后需要再点「保存并发布」才会写回 GitHub。

@@ -869,7 +869,7 @@ a {
   color: var(--indigo);
 }
 
-.signature span {
+.signature .sig-heart {
   color: var(--rose-deep);
 }
 

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小夏的小宇宙 · 编辑后台</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#dedaff">
+  <link rel="icon" type="image/svg+xml" href="assets/stickers/star.svg">
+  <link rel="stylesheet" href="admin.css">
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#editorRoot">跳到编辑区</a>
+
+  <header class="admin-topbar">
+    <div class="admin-bar wrap">
+      <a class="admin-brand" href="./" target="_blank" rel="noopener" title="打开前台网站">
+        <img src="assets/stickers/star.svg" alt="" width="30" height="30">
+        <span class="admin-brand-text">
+          <strong>小夏的小宇宙</strong>
+          <small>后台 · 文案与顶部字幕</small>
+        </span>
+      </a>
+      <div class="admin-bar-actions">
+        <span class="save-state" id="saveState" aria-live="polite">读取中…</span>
+        <a class="btn-admin btn-ghost-admin" href="./" target="_blank" rel="noopener">打开网站 <span aria-hidden="true">↗</span></a>
+        <button class="btn-admin btn-primary-admin" id="saveBtn" type="button" disabled>
+          <span id="saveBtnText">保存并发布</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-shell wrap">
+    <aside class="admin-side" aria-label="后台导航">
+      <nav class="side-card side-nav" aria-label="编辑分区">
+        <p class="side-title">编辑分区</p>
+        <a href="#sec-publish" data-side="sec-publish">01 · 发布设置</a>
+        <a href="#sec-ticker" data-side="sec-ticker">02 · 顶部滑动字幕</a>
+        <a href="#sec-basic" data-side="sec-basic">03 · 标题与描述</a>
+        <a href="#sec-hero" data-side="sec-hero">04 · 首屏 Hero</a>
+        <a href="#sec-about" data-side="sec-about">05 · 关于我</a>
+        <a href="#sec-favorites" data-side="sec-favorites">06 · 喜欢的东西</a>
+        <a href="#sec-photos" data-side="sec-photos">07 · 照片墙</a>
+        <a href="#sec-guestbook" data-side="sec-guestbook">08 · 留言便签</a>
+        <a href="#sec-findme" data-side="sec-findme">09 · 找到我 / 页脚</a>
+      </nav>
+
+      <div class="side-card side-tips">
+        <p class="side-title">怎么用</p>
+        <ol class="howto">
+          <li>直接在右边改文字，顶部滑动字幕在「02」里，每行一条。</li>
+          <li>改完点右上角 <strong>保存并发布</strong>，会提交 <code>content.json</code> 到 GitHub。</li>
+          <li>GitHub Actions 自动重新部署，通常一两分钟后线上生效。</li>
+        </ol>
+        <p class="side-note">不想用 GitHub 发布时，也可以用「导出 JSON」留个本地备份；「撤销未保存修改」会回到上次载入或发布时的内容。</p>
+        <div class="side-tools">
+          <button class="link-btn" id="exportBtn" type="button">导出 JSON 备份</button>
+          <label class="link-btn file-btn">导入 JSON<input id="importFile" type="file" accept="application/json,.json" hidden></label>
+          <button class="link-btn" id="resetBtn" type="button">撤销未保存修改</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="admin-main" id="editorRoot">
+      <div class="admin-hero">
+        <div>
+          <p class="admin-kicker">XIAOXIA'S EDITOR</p>
+          <h1>小夏的编辑后台</h1>
+          <p class="admin-hero-sub">只改文字，不碰代码。顶部滚动字幕和全站文案都在这一个页面里；保存后自动部署到 GitHub Pages。</p>
+        </div>
+        <img class="admin-hero-art" src="assets/stickers/bow.svg" alt="" aria-hidden="true" width="80" height="80">
+      </div>
+
+      <div class="admin-loading" id="adminLoading">
+        <span class="loading-dot" aria-hidden="true"></span>
+        正在读取 <code>content.json</code>…
+      </div>
+      <div class="admin-load-error" id="loadError" hidden>
+        <strong>读取 content.json 失败</strong>
+        <p>请确认你是通过 <code>https://…/admin.html</code> 或本地 HTTP 服务打开的（直接双击 file:// 无法读取）。</p>
+        <button class="btn-admin btn-ghost-admin" id="retryLoadBtn" type="button">重新读取</button>
+      </div>
+
+      <section class="admin-card" id="sec-publish" aria-labelledby="publishTitle">
+        <header class="admin-card-head">
+          <div>
+            <p class="admin-kicker">01 · publish</p>
+            <h2 id="publishTitle">发布设置</h2>
+          </div>
+          <span class="pill">GitHub API</span>
+        </header>
+        <p class="admin-desc">保存时会把 <code>content.json</code> 提交到这个仓库。你需要一个对该仓库有 <strong>Contents: Read and write</strong> 权限的 GitHub Token；建议用只授权给 <code>cny919191/xiaoxia</code> 的 fine-grained PAT，经典 PAT 勾选 <code>repo</code> 也可以。</p>
+
+        <div class="form-grid publish-grid">
+          <label class="field">
+            <span class="field-label">Owner</span>
+            <input id="ghOwner" type="text" value="cny919191" spellcheck="false" autocomplete="off">
+          </label>
+          <label class="field">
+            <span class="field-label">Repo</span>
+            <input id="ghRepo" type="text" value="xiaoxia" spellcheck="false" autocomplete="off">
+          </label>
+          <label class="field">
+            <span class="field-label">Branch</span>
+            <input id="ghBranch" type="text" value="main" spellcheck="false" autocomplete="off">
+          </label>
+          <label class="field field-token">
+            <span class="field-label">GitHub Token（只写不回显）</span>
+            <input id="ghToken" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_… 或 ghp_…">
+          </label>
+        </div>
+
+        <div class="token-tools">
+          <label class="check-label">
+            <input id="rememberToken" type="checkbox">
+            <span>记住 Token 在这台浏览器（公共电脑请不要勾选）</span>
+          </label>
+          <button class="link-btn" id="clearTokenBtn" type="button">清除已保存的 Token</button>
+          <span class="token-status" id="tokenStatus" aria-live="polite"></span>
+        </div>
+
+        <p class="publish-result" id="publishResult" aria-live="polite"></p>
+
+        <div class="security-note">
+          <strong>🔒 安全说明</strong>
+          <p>后台页面是公开的静态文件，不含任何密钥；Token 只存在你输入的这个浏览器里，保存时直接发送给 <code>api.github.com</code>。不勾「记住」时只存在当前标签页会话，关掉浏览器就没了。用完后建议到 GitHub 设置里吊销，或换成只授权此仓库的细粒度 Token。</p>
+        </div>
+      </section>
+
+      <section class="admin-card" id="sec-ticker" aria-labelledby="tickerTitle">
+        <header class="admin-card-head">
+          <div>
+            <p class="admin-kicker">02 · ticker</p>
+            <h2 id="tickerTitle">顶部滑动字幕</h2>
+          </div>
+          <span class="pill pill-warm">每行一条</span>
+        </header>
+        <p class="admin-desc">网站最顶端那条一直滚动的深色字幕。每行是一段短句，建议像默认内容那样用 <code>✧</code> 开头；空行会被自动忽略。</p>
+
+        <div class="ticker-editor">
+          <label class="field">
+            <span class="field-label">字幕条目（每行一条）</span>
+            <textarea id="tickerInput" rows="6" spellcheck="false" placeholder="✧ 小夏的小宇宙&#10;✧ 今天也要好好吃饭"></textarea>
+          </label>
+          <div class="ticker-preview-box">
+            <span class="preview-label">实时预览（保存后才会出现在线上）</span>
+            <div class="ticker-preview" aria-hidden="true">
+              <div class="ticker-preview-track" id="tickerPreview"></div>
+            </div>
+            <p class="field-hint">前台会把全部条目拼成一行并复制两份，实现无缝循环滚动。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="admin-card" id="sec-basic" aria-labelledby="basicTitle">
+        <header class="admin-card-head">
+          <div>
+            <p class="admin-kicker">03 · meta</p>
+            <h2 id="basicTitle">页面标题与描述</h2>
+          </div>
+        </header>
+        <p class="admin-desc">显示在浏览器标签页、搜索结果和分享卡片中的标题与描述。</p>
+        <div class="fields" data-fields="meta"></div>
+      </section>
+
+      <section class="admin-card" id="sec-hero" aria-labelledby="heroAdminTitle">
+        <header class="admin-card-head">
+          <div>
+            <p class="admin-kicker">04 · hero</p>
+            <h2 id="heroAdminTitle">首屏 Hero</h2>
+          </div>
+        </header>
+        <p class="admin-desc">首屏的问候语、名字、账号、身份、自我介绍和标签。画像与贴纸保持原样。</p>
+        <div class="fields" data-fields="hero"></div>
+      </section>
+
+      <section class="admin-card" id="sec-about" aria-labelledby="aboutAdminTitle">
+        <header class="admin-card-head">
+          <div>
+            <p class="admin-kicker">05 · about</p>
+            <h2 id="aboutAdminTitle">关于我</h2>
+          </div>
+        </header>
+        <p class="admin-desc">左侧名片、资料卡、currently 列表和成分表标签。段落、标签按「每行一条」填写。</p>
+        <div class="fields" data-fields="about"></div>
+      </section>
+
+      <section class="admin-card" id="sec-favorites" aria-labelledby="favoriteAdminTitle">
+        <header class="admin-card-head">
+          <div>
+            <p class="admin-kicker">06 · favorites</p>
+            <h2 id="favoriteAdminTitle">喜欢的东西</h2>
+          </div>
+        </header>
+        <p class="admin-desc">四张喜好卡的标题、说明和底部小标签。卡片图标与配色按顺序固定。</p>
+        <div class="fields" data-fields="favorites"></div>
+      </section>
+
+      <section class="admin-card" id="sec-photos" aria-labelledby="photoAdminTitle">
+        <header class="admin-card-head">
+          <div>
+            <p class="admin-kicker">07 · photos</p>
+            <h2 id="photoAdminTitle">照片墙</h2>
+          </div>
+        </header>
+        <p class="admin-desc">照片墙的标题、副标题、三个拍立得下方图注和收尾说明。真实照片上传仍按 README 第 4 节替换文件。</p>
+        <div class="fields" data-fields="photos"></div>
+      </section>
+
+      <section class="admin-card" id="sec-guestbook" aria-labelledby="guestAdminTitle">
+        <header class="admin-card-head">
+          <div>
+            <p class="admin-kicker">08 · guestbook</p>
+            <h2 id="guestAdminTitle">留言便签</h2>
+          </div>
+        </header>
+        <p class="admin-desc">留言板区块的标题、输入框提示、两张固定便签的文字与署名。访客的便签仍只保存在各自浏览器里。</p>
+        <div class="fields" data-fields="guestbook"></div>
+      </section>
+
+      <section class="admin-card" id="sec-findme" aria-labelledby="findAdminTitle">
+        <header class="admin-card-head">
+          <div>
+            <p class="admin-kicker">09 · say hello</p>
+            <h2 id="findAdminTitle">找到我 / 页脚</h2>
+          </div>
+        </header>
+        <p class="admin-desc">「找到我」区块的标题、文案与说明，以及页脚版权、标语和更新日期。</p>
+        <div class="fields" data-fields="findme"></div>
+        <h3 class="subhead">页脚</h3>
+        <div class="fields" data-fields="footer"></div>
+      </section>
+
+      <div class="bottom-actions">
+        <button class="btn-admin btn-primary-admin" id="bottomSaveBtn" type="button">保存并发布</button>
+        <a class="btn-admin btn-ghost-admin" href="./" target="_blank" rel="noopener">打开网站预览 <span aria-hidden="true">↗</span></a>
+        <span class="bottom-hint">提示：<kbd>Ctrl</kbd> + <kbd>S</kbd> 也可以保存</span>
+      </div>
+    </div>
+  </main>
+
+  <footer class="admin-footer wrap">
+    <p>小夏的小宇宙 · 后台只负责编辑 <code>content.json</code>；前台页面保持无声音、无外部请求。</p>
+    <p><a href="https://github.com/cny919191/xiaoxia" target="_blank" rel="noopener">cny919191/xiaoxia ↗</a></p>
+  </footer>
+
+  <div class="admin-toast" id="adminToast" role="status" aria-live="polite"></div>
+</body>
+</html>
