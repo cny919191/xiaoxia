@@ -438,6 +438,20 @@
       }
     }
 
+    if (data.scrapbook && typeof data.scrapbook === 'object') {
+      var scrapbookArt = document.querySelector('.scrapbook-art');
+      var scrapbookSrc = asText(data.scrapbook.src, '');
+      if (scrapbookArt && /^assets\/scrapbook-custom\.(?:webp|jpg)(?:\?v=[A-Za-z0-9._-]+)?$/.test(scrapbookSrc)) {
+        scrapbookArt.src = scrapbookSrc;
+      }
+      var scrapbookAlt = asText(data.scrapbook.alt, '');
+      if (scrapbookArt && scrapbookAlt) {
+        scrapbookArt.alt = scrapbookAlt;
+      }
+      setAllText('scrapbook.kicker', data.scrapbook.kicker);
+      setAllText('scrapbook.caption', data.scrapbook.caption);
+    }
+
     if (data.about && typeof data.about === 'object') {
       setAllText('about.title', data.about.title);
       setAllText('about.sub', data.about.sub);

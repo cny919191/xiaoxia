@@ -727,6 +727,14 @@ a {
   color: var(--indigo-soft);
 }
 
+.scrapbook-figure figcaption .scrap-caption {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: normal;
+  color: inherit;
+}
+
 .scrap-tape-left {
   top: -14px;
   left: -22px;

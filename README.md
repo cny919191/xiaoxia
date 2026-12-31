@@ -55,12 +55,12 @@
 |---|---|---|
 | 顶部跑马灯 | CSS 动画，`aria-hidden` 装饰 | 纯视觉，不承载信息 |
 | 顶部滑动字幕（可编辑） | `content.json` 的 `ticker` 数组在加载后被拼成一行（行尾用不间断空格留出间隔，避免两份首尾粘连），按屏幕宽度自动重复铺满 `.ticker-track` 的两个等宽 `span` 实现无缝循环；短字幕也不会露白或跳变 | 在 `admin.html` 的「顶部滑动字幕」里每行填一条；改完保存即可 |
-| 编辑后台 | `admin.html` + `admin.css` + `admin.js`，调用 GitHub Contents API 提交 `content.json` 并上传照片到 `assets/photos/` | 公开静态页面、不含密钥；Token 仅存于操作者浏览器；保存后自动触发 Pages 部署；见 4.1 |
+| 编辑后台 | `admin.html` + `admin.css` + `admin.js`，调用 GitHub Contents API 提交 `content.json`，并上传照片到 `assets/photos/`、手账主视觉到 `assets/scrapbook-custom.webp` | 公开静态页面、不含密钥；Token 仅存于操作者浏览器；保存后自动触发 Pages 部署；见 4.1 |
 | 吸顶导航高亮 | `app.js` 监听滚动，按区块位置给当前链接加 `is-active` 与 `aria-current="location"` | 覆盖 `about` / `favorites` / `photos` / `guestbook` / `findme`；页面最顶部时不强行高亮；滚到页面底部时高亮「找到我」 |
 | 回顶按钮 `#toTop` | `app.js` 切换 `.is-visible` | 页面滚动超过 520px 后出现，点击平滑回到顶部（`prefers-reduced-motion` 下改为瞬间跳转） |
 | 人物画像 | `<picture>`：优先 `assets/portrait.webp`，回退 `assets/portrait.jpg` | 两张均为 1200×1200；首屏图带 `fetchpriority="high"` |
-| 主视觉 | `<img src="assets/scrapbook.svg" width="1536" height="1024" loading="lazy">` | 手写原创 SVG，无水印 |
-| 照片墙 | 3 张拍立得卡 + `.photo-slot[data-photo-slot="1/2/3"]` 占位 | 目前是「照片 0N 正在冲印中…」占位，替换方法见第 4 节 |
+| 主视觉 | `<img class="scrapbook-art" src="assets/scrapbook.svg" width="1536" height="1024" loading="lazy">` | 默认是手写原创 SVG（无水印）；`content.json.scrapbook.src` 有合法自定义路径时替换为 `assets/scrapbook-custom.webp`（或 `.jpg`），可在后台「04 · 首屏 Hero」里更换或恢复默认 |
+| 照片墙 | 3 张拍立得卡 + `.photo-slot[data-photo-slot="1/2/3"]` 占位 | 默认是「照片 0N 正在冲印中…」占位；`content.json.photos.items[N].src` 有值时显示真实照片，可在后台上传，见第 4 节 |
 | 留言便签墙 | `app.js` + `localStorage` | 规则见 2.4 |
 | 找到我 | GitHub 主页外链 + 「留张便签」「回到顶端」站内锚点 | 无其他联系方式 |
 
@@ -139,7 +139,7 @@
 
 说明：
 
-- 主视觉**只使用 `assets/scrapbook.svg`**。仓库中不应出现 `assets/generated/`、`assets/scrapbook.webp`、`assets/scrapbook.jpg` 等旧产物（曾生成的带水印栅格图已归档到测试目录，不部署，见 6.4）。
+- 主视觉默认使用 `assets/scrapbook.svg`；后台替换自定义主视觉时会另存为 `assets/scrapbook-custom.webp`（或 `.jpg`），由 `content.json.scrapbook.src` 引用。仓库中不应出现 `assets/generated/`、`assets/scrapbook.webp`、`assets/scrapbook.jpg` 等旧的带水印栅格产物（已归档到测试目录，不部署，见 6.4）。
 - `assets/stickers/` 里每个贴纸 viewBox 为 `0 0 128 128`（`stamp.svg` 为 `0 0 120 140`），透明背景；`assets/blinkies/` 每个 `viewBox="0 0 176 62"`，页面按 `width="88" height="31"` 显示。更多细节见 `assets/stickers/README.md`。
 - 贴纸/徽章被 `index.html` 多处引用（Hero 装饰、about、favorites、照片墙占位、留言墙图钉、找到我、页脚、回顶按钮）；改文件名时需同步改 `index.html` 里的引用。
 
@@ -165,7 +165,8 @@
 - 照片在「07 · 照片墙」：每个相框卡片点「选择照片 / 更换照片」，选本地图片即可（JPG / PNG / WebP 等，≤ 25 MB）；浏览器会自动压缩成最长边 1600px 的 WebP（必要时会继续降到 1280 / 1024px，目标 ≤ 800 KB），并立即显示本地预览。点「移除照片」可把该相框恢复成「正在冲印中…」占位。选好的照片会显示「待保存」，**不会立刻上传**，点「保存并发布」时才上传。
 - 改完点右上角 **保存并发布**（或按 `Ctrl + S`）。后台会先把有变动的照片以 `assets/photos/photo-1.webp`（或 `.jpg`）传到仓库，再把新的 `content.json` 通过 GitHub Contents API 提交到仓库 `main`（照片地址写在 `photos.items[N].src`，带 `?v=时间戳` 避开浏览器缓存），并自动触发 `.github/workflows/pages.yml` 重新部署。
 - 提交后页面顶部先显示「已提交 · 等待部署」，后台随后每 5 秒检查线上 `content.json`，通常 1–2 分钟会变成「已发布并上线 ✓」。若超过两分钟仍显示排队，可点提示里的 Actions 链接查看部署进度。
-- 左侧提供「导出 JSON 备份 / 导入 JSON / 撤销未保存修改」，方便离线保存或恢复（导出/导入的 JSON 只包含 `photos.items[N].src` 路径，**不包含图片本身**；导入后图片仍需能通过原路径访问，或重新选择照片）。修改后尚未保存就离开页面时，浏览器会弹出确认。
+- 「04 · 首屏 Hero」底部还有「手账主视觉（首屏下方大图）」编辑器：点「选择图片 / 更换主视觉」选本地图片（同样自动压缩为最长边不超过 1800px 的 WebP，目标 ≤ 900 KB；建议 3:2 横图，其它比例会按 3:2 居中裁切），可编辑图片描述（alt）、手账小标题和图注；点「恢复默认插画」可清空自定义图并回到内置 `assets/scrapbook.svg`。保存时上传到 `assets/scrapbook-custom.webp`（或 `.jpg`），并把地址写入 `content.json.scrapbook.src`。
+- 左侧提供「导出 JSON 备份 / 导入 JSON / 撤销未保存修改」，方便离线保存或恢复（导出/导入的 JSON 只包含 `photos.items[N].src` 与 `scrapbook.src` 路径，**不包含图片本身**；导入后图片仍需能通过原路径访问，或重新选择照片 / 主视觉）。修改后尚未保存就离开页面时，浏览器会弹出确认。
 
 **后台可编辑范围（全部写入 `content.json`）：**
 
@@ -173,7 +174,7 @@
 |---|---|
 | 02 · 顶部滑动字幕 | `ticker`：一条一行；前台自动拼成一行，用不间断空格分隔后自动重复铺满整条并循环滚动 |
 | 03 · 标题与描述 | `meta.title`、`meta.description`（同时更新 `document.title` 与 description/og 描述） |
-| 04 · 首屏 Hero | 眉题、标题前半句、名字、账号、身份短句、自我介绍、标签（标签可增减行） |
+| 04 · 首屏 Hero | 眉题、标题前半句、名字、账号、身份短句、自我介绍、标签（标签可增减行）；底部「手账主视觉」可更换 / 恢复默认图片，并修改 `scrapbook.alt`、`scrapbook.kicker`、`scrapbook.caption` |
 | 05 · 关于我 | 区块标题/副标题、名片标题、正文段落、4 条资料卡、currently 标题与 4 条近况、成分表标题/标签/底部小字、署名 |
 | 06 · 喜欢的东西 | 4 张喜好卡的标题、说明、底部小标签（图标与配色按 1–4 顺序固定） |
 | 07 · 照片墙 | 3 个相框的选择 / 更换 / 移除照片（上传到 `assets/photos/photo-1..3.webp`，写入 `photos.items`）、区块标题/副标题、3 条拍立得图注、收尾说明 |
@@ -181,6 +182,8 @@
 | 09 · 找到我 / 页脚 | 「找到我」标题/正文/脚注；页脚版权行、标语、更新日期 |
 
 不在后台范围：GitHub 外链地址、导航/按钮等固定结构与图标、贴纸与徽章等固定素材、配色与 CSS 布局（这些按下表直接改代码或素材）。
+
+> **手账主视觉说明**：默认大图 `assets/scrapbook.svg` 本身不会被后台修改或覆盖；选择自定义图片后会另存为 `assets/scrapbook-custom.webp`（或 `.jpg`）并由 `content.json.scrapbook.src` 引用（带 `?v=` 版本参数）。前台只接受 `assets/scrapbook-custom.webp` / `assets/scrapbook-custom.jpg`（可带 `?v=`）这一种路径，其他外链或非法路径会被忽略并继续显示默认插画。点「恢复默认插画」保存后 `scrapbook.src` 变回空字符串，页面回到默认 SVG；仓库里已上传的自定义文件不会自动删除。要**编辑默认 SVG 的内容本身**，仍需直接修改 `assets/scrapbook.svg`。
 
 > **重要**：前台的可编辑文案以 `content.json` 为准。只改 `index.html` 里对应的默认文字不会覆盖 `content.json` 里的旧值——请用后台改，或直接改 `content.json` 并提交。
 >
@@ -231,7 +234,7 @@
 | 顶部滑动字幕 | 后台「02 · 顶部滑动字幕」（`content.json` 的 `ticker`）；`index.html` 里 `.ticker-track` 两份 `<span>` 只是默认兜底文案 |
 | 品牌名 / 导航 / 按钮 / 区块小标题 | `index.html` 的 `.nav-brand`、`.nav-links`、`.hero-actions`、`.section-kicker` 等固定结构；改导航时 `href="#区块id"` 与 `data-nav="区块id"` 要对应 |
 | Hero / 关于我 / 喜欢的东西 / 照片墙 / 留言 / 找到我 / 页脚的主要文案 | 后台对应分区（写入 `content.json`）；`index.html` 中带 `data-text` / `data-photo-caption` 的元素只是无 JS 或读取失败时的默认兜底 |
-| 手账主视觉图注 | `.scrapbook-figure figcaption`（固定文案，不在后台） |
+| 手账主视觉（图片 / 描述 / 小标题 / 图注） | 后台「04 · 首屏 Hero」底部的「手账主视觉」编辑器（`content.json.scrapbook`）；`index.html` 里 `.scrapbook-figure img` 与 `<figcaption>` 只是默认兜底，改默认 SVG 文件本身才需要动 `assets/scrapbook.svg` |
 | 照片墙真实照片与相框结构 | 照片用后台「07 · 照片墙」上传/移除（写入 `content.json.photos.items` 与 `assets/photos/`）；相框 HTML 结构只在新增/删除相框时改，见 4.2 |
 | 留言字数 / 张数上限 | 改 `index.html` 的 `maxlength="80"` 与 `app.js` 的 `GB_MAX`（默认 24）、`GB_LENGTH`（默认 80）；常规占位/提示/固定便签文字在后台「留言便签」里改 |
 | 外链 | 只有 GitHub 主页 `https://github.com/cny919191`（Hero 按钮、找到我按钮）和仓库 `https://github.com/cny919191/xiaoxia`（页脚 source 链接）；若仓库改名，同时改 `og:url` 与 `og:image` |
@@ -243,7 +246,7 @@
 - **全站主色**：`style.css` 顶部 `:root` 的 CSS 变量集中管理——`--ink`（深靛描边/主文字 `#2a2442`）、`--indigo`、`--paper`、`--cream`、`--lav`、`--lav-light`、`--butter`、`--peach`、`--rose`、`--rose-deep`、`--mint`、`--sky` 等。改变量即可换掉大部分配色，不必动 HTML。
 - **字体栈**：同上 `:root` 的 `--font-sans` / `--font-serif` / `--font-mono`。
 - **贴纸与徽章的颜色写在 SVG 里**：它们是独立素材，需编辑 `assets/stickers/*.svg`、`assets/blinkies/*.svg` 中对应的十六进制色值（或用编辑器批量替换），调色板见 `assets/stickers/README.md`。
-- **主视觉** `assets/scrapbook.svg` 的配色同样内嵌在 SVG 中，单独编辑。
+- **主视觉**：默认 `assets/scrapbook.svg` 的配色内嵌在 SVG 中，单独编辑；若在后台替换了自定义主视觉，颜色与画面由上传的图片本身决定，改回默认即可恢复。
 
 ---
 
@@ -305,11 +308,12 @@ python -m http.server 8766 --bind 127.0.0.1
 
 - `assets/scrapbook.svg`（1536×1024，约 16 KB）是手账拼贴插画（薰衣草紫格纹上贴着月亮、星星、爱心、拍立得相框、雏菊、小相机、磁带与云朵），由子 agent **step-5** 手写**纯原创 SVG** 完成，**不含任何 AI 生图水印**；页面中的 `<use href="#…">` 均为文件内部引用，不产生外部请求。
 - 展示位置：`index.html` 中 `<!-- Scrapbook spread · step-5 手写 SVG 主视觉 -->` 下的 `<section class="scrapbook">`。
+- 该 SVG 是默认主视觉，后台不会修改或覆盖它；在「04 · 首屏 Hero」底部选择自定义图片后另存为 `assets/scrapbook-custom.webp`（或 `.jpg`），点「恢复默认插画」并保存即回到这个 SVG。
 
 ### 6.4 曾生成的带水印栅格图：不用于网站、不部署
 
 - 构建过程中曾用生图工具生成过带 AI 水印的拼贴栅格图（以及派生的 png / webp / jpg 版本）。**这些带水印的栅格图不用于网站、不进仓库、不部署**，已归入测试目录 `测试文件\小夏介绍站构建\`（如 `unused-raster/`、`generated-source/` 等）留档。
-- 最终站点的主视觉只有无水印的 `assets/scrapbook.svg`；请勿把任何 `assets/generated/`、`assets/scrapbook.webp`、`assets/scrapbook.jpg` 一类旧产物加回站点。
+- 默认主视觉是无水印的 `assets/scrapbook.svg`；后台允许使用你自己的自定义图片 `assets/scrapbook-custom.*`。请勿把任何带 AI 水印的旧产物（`assets/generated/`、`assets/scrapbook.webp`、`assets/scrapbook.jpg` 等）加回站点。
 
 ### 6.5 代码与第三方
 
@@ -335,12 +339,12 @@ python -m http.server 8766 --bind 127.0.0.1
 4. **无声音/无音频是用户明确要求**：页面没有任何播放器、点歌台、背景音乐、音效、`<audio>` 或 Web Audio 代码；后续维护请保持这一点。**如以后想新增任何声音功能，请先重新征得用户同意。**
 5. **没有暗黑模式**：仅浅色手账主题，无主题切换，不随系统外观变化。
 6. **字体来自系统回退**：不加载外部字体，不同系统/未安装 Noto、雅黑、苹方等字体时字形会有细微差异，属预期现象。
-7. **贴纸/徽章/主视觉是 SVG**：请保持 SVG 原样使用，不要替换成带白底的栅格图（会破坏透明叠加效果）；4 枚 blinkies 设计显示尺寸为 88×31，若要放大展示请加 `image-rendering: pixelated`，不要直接大幅放大发虚/糊掉。
+7. **贴纸与徽章是 SVG**：请保持 SVG 原样使用，不要替换成带白底的栅格图（会破坏透明叠加效果）；4 枚 blinkies 设计显示尺寸为 88×31，若要放大展示请加 `image-rendering: pixelated`，不要直接大幅放大发虚/糊掉。默认手账主视觉 `assets/scrapbook.svg` 也是纯矢量原创 SVG；后台替换的自定义主视觉则是压缩过的 WebP/JPEG 栅格图，这是预期行为。
 8. **页脚更新日期是手写的**：「last updated 2026.12.31」可在后台「找到我 / 页脚」里改，属于固定文本，不会自动变化；更新内容后记得顺手改。
 9. **`og:url` / `og:image` 是绝对地址**：换仓库名或自定义域名时需同步修改，否则社交卡片预览会指向旧地址。
 10. **个人信息边界**：页面只公开 GitHub 账号 `cny919191` 与昵称「江小夏」，没有邮箱、住址、其他社交账号；请勿自行向页面补充未经用户确认的个人信息。
 11. **无后端、无审核**：便签没有服务器存储、没有内容审核与防刷机制，仅适合朋友间轻松留言；不要把该便签墙当作正式留言系统或数据收集工具。
 12. **页面文案由 `content.json` 驱动**：`file://` 直接双击打开时浏览器禁止 `fetch`，只会显示 HTML 里的默认兜底文案，修改 `content.json` 不生效，后台也不能用；线上 `https://cny919191.github.io/xiaoxia/` 与本地 HTTP 服务正常。若直接改 HTML 而不改 `content.json`，线上旧值仍会覆盖对应文案——请用后台（4.1）或同步修改。
-13. **后台是公开静态页**：任何人知道 `/admin.html` 地址都能打开页面，但没有 Token 无法提交；Token 只存在操作者浏览器，保存时直接发请求到 `api.github.com`。不要在公共电脑勾选「记住 Token」，用后建议吊销。后台只改 `content.json`，不能上传照片或改样式；照片按 4.2 手动替换。
+13. **后台是公开静态页**：任何人知道 `/admin.html` 地址都能打开页面，但没有 Token 无法提交；Token 只存在操作者浏览器，保存时直接发请求到 `api.github.com`。不要在公共电脑勾选「记住 Token」，用后建议吊销。后台可改名 `content.json` 里的文案、上传 / 更换 / 移除照片墙照片（`assets/photos/photo-N.*`）和手账主视觉（`assets/scrapbook-custom.*`），但不能修改 CSS 布局、贴纸、人物画像或默认 SVG 文件本身。
 14. **后台保存后的上线延迟**：提交成功后要等 GitHub Actions 的 Pages workflow 完成才上线；后台会轮询线上 `content.json` 约 2 分钟，超时会提示查看 Actions。若 GitHub Actions 正在排队，请耐心等待或手动重跑 workflow。
 15. **后台本地存储**：「记住 Token」才写入 `localStorage`（键 `xiaoxia.admin.token`），不勾时写入 `sessionStorage`、关闭标签页即失效；「导出 JSON」只导出当前编辑内容，不包含 Token；导入 JSON 后需要再点「保存并发布」才会写回 GitHub。

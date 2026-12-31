@@ -99,7 +99,10 @@
     pollId: 0,
     pendingPhotos: {},
     photoBusy: {},
-    photoSavedPreviews: {}
+    photoSavedPreviews: {},
+    pendingScrapbook: null,
+    scrapbookBusy: false,
+    savedScrapbookPreview: null
   };
 
   var els = {
@@ -122,6 +125,7 @@
     tickerInput: document.getElementById('tickerInput'),
     tickerPreview: document.getElementById('tickerPreview'),
     photoSlotsEditor: document.getElementById('photoSlotsEditor'),
+    scrapbookEditor: document.getElementById('scrapbookEditor'),
     exportBtn: document.getElementById('exportBtn'),
     resetBtn: document.getElementById('resetBtn'),
     importFile: document.getElementById('importFile'),
@@ -560,7 +564,7 @@
     }
   }
 
-  async function compressPhotoFile(file) {
+  async function compressPhotoFile(file, customAttempts, customTargetBytes) {
     if (!file) {
       throw new Error('没有选择文件');
     }
@@ -579,12 +583,13 @@
     var webp = canEncodeWebp();
     var mime = webp ? 'image/webp' : 'image/jpeg';
     var ext = webp ? 'webp' : 'jpg';
-    var attempts = [
+    var attempts = customAttempts || [
       { maxSide: 1600, quality: 0.86 },
       { maxSide: 1600, quality: 0.72 },
       { maxSide: 1280, quality: 0.8 },
       { maxSide: 1024, quality: 0.8 }
     ];
+    var targetBytes = customTargetBytes || PHOTO_TARGET_BYTES;
     var result = null;
     try {
       for (var i = 0; i < attempts.length; i += 1) {
@@ -607,7 +612,7 @@
           throw new Error('图片压缩失败');
         }
         result = { blob: blob, mime: mime, ext: ext, width: w, height: h, bytes: blob.size };
-        if (blob.size <= PHOTO_TARGET_BYTES) {
+        if (blob.size <= targetBytes) {
           break;
         }
       }
@@ -787,6 +792,225 @@
     }
   }
 
+  /* ---------------------------------------------------------
+     手账主视觉：首屏下方的大图，可替换为自定义图片或恢复默认 SVG
+     --------------------------------------------------------- */
+  var SCRAPBOOK_DEFAULT_SRC = 'assets/scrapbook.svg';
+  var SCRAPBOOK_ALT_DEFAULT = '小夏的手账拼贴插画：薰衣草紫格纹上贴着月亮、星星、爱心、拍立得相框、雏菊、小相机、磁带与云朵';
+  var SCRAPBOOK_KICKER_DEFAULT = '✧ my scrapbook spread';
+  var SCRAPBOOK_CAPTION_DEFAULT = '把小日子贴成喜欢的样子';
+  var SCRAPBOOK_ATTEMPTS = [
+    { maxSide: 1800, quality: 0.88 },
+    { maxSide: 1800, quality: 0.74 },
+    { maxSide: 1440, quality: 0.82 },
+    { maxSide: 1200, quality: 0.82 },
+    { maxSide: 960, quality: 0.84 }
+  ];
+  var SCRAPBOOK_TARGET_BYTES = 900 * 1024;
+
+  function ensureScrapbook(data) {
+    var target = data || state.content;
+    if (!target) {
+      return null;
+    }
+    if (!target.scrapbook || typeof target.scrapbook !== 'object' || Array.isArray(target.scrapbook)) {
+      target.scrapbook = {};
+    }
+    var sb = target.scrapbook;
+    if (typeof sb.src !== 'string') sb.src = '';
+    if (typeof sb.alt !== 'string') sb.alt = SCRAPBOOK_ALT_DEFAULT;
+    if (typeof sb.kicker !== 'string') sb.kicker = SCRAPBOOK_KICKER_DEFAULT;
+    if (typeof sb.caption !== 'string') sb.caption = SCRAPBOOK_CAPTION_DEFAULT;
+    return sb;
+  }
+
+  function isCustomScrapbookSrc(src) {
+    return /^assets\/scrapbook-custom\.(?:webp|jpg)(?:\?v=[A-Za-z0-9._-]+)?$/.test(String(src || ''));
+  }
+
+  function clearPendingScrapbook() {
+    if (state.pendingScrapbook) {
+      revokeObjectUrl(state.pendingScrapbook.previewUrl);
+    }
+    state.pendingScrapbook = null;
+    state.scrapbookBusy = false;
+  }
+
+  function clearSavedScrapbookPreview() {
+    if (state.savedScrapbookPreview) {
+      revokeObjectUrl(state.savedScrapbookPreview.url);
+    }
+    state.savedScrapbookPreview = null;
+  }
+
+  async function handleScrapbookFile(file) {
+    if (!file) {
+      return;
+    }
+    state.scrapbookBusy = true;
+    renderScrapbookEditor();
+    try {
+      var info = await compressPhotoFile(file, SCRAPBOOK_ATTEMPTS, SCRAPBOOK_TARGET_BYTES);
+      if (state.pendingScrapbook) {
+        revokeObjectUrl(state.pendingScrapbook.previewUrl);
+      }
+      state.pendingScrapbook = {
+        blob: info.blob,
+        mime: info.mime,
+        ext: info.ext,
+        width: info.width,
+        height: info.height,
+        bytes: info.bytes,
+        sourceName: file.name || 'scrapbook',
+        previewUrl: URL.createObjectURL(info.blob)
+      };
+      state.scrapbookBusy = false;
+      markDirty();
+      renderScrapbookEditor();
+      showToast('手账主视觉已选好（压缩后 ' + formatBytes(info.bytes) + '），保存并发布时上传');
+    } catch (err) {
+      state.scrapbookBusy = false;
+      renderScrapbookEditor();
+      showToast('主视觉处理失败：' + (err && err.message ? err.message : '不支持的图片'));
+    }
+  }
+
+  function restoreScrapbookDefault() {
+    var sb = ensureScrapbook(state.content);
+    var changed = false;
+    if (state.pendingScrapbook) {
+      revokeObjectUrl(state.pendingScrapbook.previewUrl);
+      state.pendingScrapbook = null;
+      changed = true;
+    }
+    if (state.savedScrapbookPreview) {
+      revokeObjectUrl(state.savedScrapbookPreview.url);
+      state.savedScrapbookPreview = null;
+      changed = true;
+    }
+    if (sb.src) {
+      sb.src = '';
+      changed = true;
+    }
+    if (changed) {
+      markDirty();
+      renderScrapbookEditor();
+      showToast('已恢复默认手账主视觉，保存并发布后生效');
+    } else {
+      showToast('当前已经是默认手账主视觉');
+    }
+  }
+
+  function renderScrapbookEditor() {
+    var holder = els.scrapbookEditor;
+    if (!holder || !state.content) {
+      return;
+    }
+    var sb = ensureScrapbook(state.content);
+    var busy = Boolean(state.scrapbookBusy);
+    var pending = state.pendingScrapbook;
+    var savedPreview = state.savedScrapbookPreview;
+    var customSrc = isCustomScrapbookSrc(sb.src) ? sb.src : '';
+    var previewUrl = pending
+      ? pending.previewUrl
+      : (savedPreview && savedPreview.src === customSrc ? savedPreview.url : (customSrc || SCRAPBOOK_DEFAULT_SRC));
+
+    holder.textContent = '';
+    var card = document.createElement('div');
+    card.className = 'scrapbook-card' + (busy ? ' is-busy' : '') + (pending ? ' is-pending' : '');
+
+    var head = document.createElement('div');
+    head.className = 'scrapbook-card-head';
+    var title = document.createElement('strong');
+    title.textContent = '手账主视觉（首屏下方大图）';
+    var pill = document.createElement('span');
+    pill.className = 'scrapbook-pill ' + (busy ? 'is-busy' : pending ? 'is-pending' : customSrc ? 'is-set' : 'is-empty');
+    pill.textContent = busy ? '处理中…' : pending ? '待保存 · ' + formatBytes(pending.bytes) : customSrc ? '自定义插画' : '默认插画';
+    head.appendChild(title);
+    head.appendChild(pill);
+    card.appendChild(head);
+
+    var thumb = document.createElement('div');
+    thumb.className = 'scrapbook-thumb has-preview';
+    var img = document.createElement('img');
+    img.src = previewUrl;
+    img.alt = '手账主视觉预览';
+    thumb.appendChild(img);
+    card.appendChild(thumb);
+
+    var actions = document.createElement('div');
+    actions.className = 'photo-card-actions';
+    var pickLabel = document.createElement('label');
+    pickLabel.className = 'btn-photo btn-photo-primary';
+    pickLabel.textContent = (pending || customSrc) ? '更换主视觉' : '选择图片';
+    var fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/*';
+    fileInput.className = 'scrapbook-file-input';
+    fileInput.setAttribute('aria-label', '选择手账主视觉图片');
+    pickLabel.appendChild(fileInput);
+    actions.appendChild(pickLabel);
+
+    var restoreBtn = document.createElement('button');
+    restoreBtn.type = 'button';
+    restoreBtn.className = 'btn-photo btn-photo-ghost';
+    restoreBtn.dataset.scrapbookRestore = '1';
+    restoreBtn.textContent = '恢复默认插画';
+    restoreBtn.disabled = busy || (!pending && !customSrc);
+    actions.appendChild(restoreBtn);
+    card.appendChild(actions);
+
+    var detail = document.createElement('p');
+    detail.className = 'photo-card-detail scrapbook-detail';
+    if (busy) {
+      detail.textContent = '正在读取并压缩图片…';
+    } else if (pending) {
+      detail.textContent = pending.width + '×' + pending.height + ' · 压缩后 ' + formatBytes(pending.bytes) + ' · 保存并发布时上传（建议 3:2 横图，其它比例会居中裁切）';
+    } else if (customSrc) {
+      detail.textContent = '当前使用自定义主视觉：' + customSrc + '（建议 3:2 横图，其它比例会居中裁切）';
+    } else {
+      detail.textContent = '当前使用默认插画：' + SCRAPBOOK_DEFAULT_SRC + '（建议 3:2 横图，其它比例会居中裁切）';
+    }
+    card.appendChild(detail);
+
+    var fieldsWrap = document.createElement('div');
+    fieldsWrap.className = 'scrapbook-fields';
+
+    function appendField(key, labelText, maxLen, multiline, rows) {
+      var field = document.createElement('label');
+      field.className = 'field' + (multiline ? ' field-wide' : '');
+      var fieldLabel = document.createElement('span');
+      fieldLabel.className = 'field-label';
+      fieldLabel.textContent = labelText;
+      field.appendChild(fieldLabel);
+      var control;
+      if (multiline) {
+        control = document.createElement('textarea');
+        control.rows = rows || 2;
+      } else {
+        control = document.createElement('input');
+        control.type = 'text';
+      }
+      control.value = typeof sb[key] === 'string' ? sb[key] : '';
+      control.dataset.bind = 'scrapbook.' + key;
+      control.dataset.kind = 'text';
+      control.spellcheck = false;
+      control.setAttribute('autocomplete', 'off');
+      if (maxLen) {
+        control.maxLength = maxLen;
+      }
+      field.appendChild(control);
+      fieldsWrap.appendChild(field);
+    }
+
+    appendField('alt', '图片描述（alt，用于读屏与图片加载失败时显示）', 200, true, 2);
+    appendField('kicker', '手账小标题', 40, false, 0);
+    appendField('caption', '手账图注', 60, false, 0);
+
+    card.appendChild(fieldsWrap);
+    holder.appendChild(card);
+  }
+
   function renderFields() {
     Object.keys(SCHEMA).forEach(function (group) {
       var container = document.querySelector('[data-fields="' + group + '"]');
@@ -804,6 +1028,7 @@
     renderTicker();
     renderFields();
     renderPhotoSlots();
+    renderScrapbookEditor();
   }
 
   function handleEditorInput(event) {
@@ -867,8 +1092,11 @@
         data.ticker = [];
       }
       ensurePhotoItems(data);
+      ensureScrapbook(data);
       clearPendingPhotos();
       clearPhotoSavedPreviews();
+      clearPendingScrapbook();
+      clearSavedScrapbookPreview();
       state.content = deepClone(data);
       state.savedSnapshot = deepClone(data);
       state.dirty = false;
@@ -1154,17 +1382,24 @@
 
     state.content.ticker = tickerItems;
     ensurePhotoItems(state.content);
+    ensureScrapbook(state.content);
     if (Object.keys(state.photoBusy).length) {
       showToast('照片还在处理中，请稍候再保存');
       return;
     }
+    if (state.scrapbookBusy) {
+      showToast('手账主视觉还在处理中，请稍候再保存');
+      return;
+    }
     var snapshot = deepClone(state.content);
     ensurePhotoItems(snapshot);
+    ensureScrapbook(snapshot);
     var pendingIndexes = Object.keys(state.pendingPhotos).filter(function (key) {
       return state.pendingPhotos[key] && state.pendingPhotos[key].blob;
     }).map(Number).sort(function (a, b) {
       return a - b;
     });
+    var hasPendingScrapbook = Boolean(state.pendingScrapbook && state.pendingScrapbook.blob);
     if (new TextEncoder().encode(JSON.stringify(snapshot, null, 2) + '\n').length > 200000) {
       scrollToSection('sec-publish');
       setResult('error', [textNode('要发布的内容太长（超过 200 KB），请适当精简后再试。')]);
@@ -1184,7 +1419,7 @@
     setSavingUI(true);
     state.pollId += 1;
     updateSaveState('正在发布…', 'saving');
-    setResult('pending', [textNode(pendingIndexes.length ? '正在准备上传照片…' : '正在读取仓库中的 content.json…')]);
+    setResult('pending', [textNode(pendingIndexes.length || hasPendingScrapbook ? '正在准备上传图片…' : '正在读取仓库中的 content.json…')]);
     scrollToSection('sec-publish');
 
     try {
@@ -1196,6 +1431,13 @@
         setResult('pending', [textNode('正在上传照片 ' + pad2(idx + 1) + '（压缩后 ' + formatBytes(pendingPhoto.bytes) + '）…')]);
         await uploadPhotoToGitHub(owner, repo, branch, headers, photoPath, pendingPhoto.blob, '更新网站照片 ' + pad2(idx + 1) + '（后台 · ' + formatNow() + '）');
         snapshot.photos.items[idx].src = photoPath + '?v=' + uploadStamp;
+      }
+      if (hasPendingScrapbook) {
+        var scrapbookPending = state.pendingScrapbook;
+        var scrapbookPath = 'assets/scrapbook-custom.' + scrapbookPending.ext;
+        setResult('pending', [textNode('正在上传手账主视觉（压缩后 ' + formatBytes(scrapbookPending.bytes) + '）…')]);
+        await uploadPhotoToGitHub(owner, repo, branch, headers, scrapbookPath, scrapbookPending.blob, '更新手账主视觉（后台 · ' + formatNow() + '）');
+        snapshot.scrapbook.src = scrapbookPath + '?v=' + uploadStamp;
       }
       var jsonText = JSON.stringify(snapshot, null, 2) + '\n';
       var getResponse = await fetch(contentsUrl + '?ref=' + encodeURIComponent(branch) + '&t=' + Date.now(), {
@@ -1213,7 +1455,7 @@
 
       setResult('pending', [textNode('正在提交 content.json 到 GitHub…')]);
       var putBody = {
-        message: (pendingIndexes.length ? '更新网站文案与照片' : '更新网站文案与顶部字幕') + '（后台 · ' + formatNow() + '）',
+        message: (pendingIndexes.length || hasPendingScrapbook ? '更新网站文案与图片' : '更新网站文案与顶部字幕') + '（后台 · ' + formatNow() + '）',
         content: encodeBase64Utf8(jsonText),
         branch: branch
       };
@@ -1257,6 +1499,21 @@
       state.pendingPhotos = {};
       state.photoBusy = {};
       renderPhotoSlots();
+      if (hasPendingScrapbook && state.pendingScrapbook) {
+        var finishedScrapbook = state.pendingScrapbook;
+        var savedScrapbookSrc = snapshot.scrapbook && snapshot.scrapbook.src ? snapshot.scrapbook.src : '';
+        if (savedScrapbookSrc) {
+          if (state.savedScrapbookPreview) {
+            revokeObjectUrl(state.savedScrapbookPreview.url);
+          }
+          state.savedScrapbookPreview = { src: savedScrapbookSrc, url: finishedScrapbook.previewUrl };
+        } else {
+          revokeObjectUrl(finishedScrapbook.previewUrl);
+        }
+        state.pendingScrapbook = null;
+        state.scrapbookBusy = false;
+      }
+      renderScrapbookEditor();
       setSavingUI(false);
       updateSaveState('已提交 · 等待部署', 'saving');
       setResult('pending', [
@@ -1315,8 +1572,11 @@
         data.ticker = [];
       }
       ensurePhotoItems(data);
+      ensureScrapbook(data);
       clearPendingPhotos();
       clearPhotoSavedPreviews();
+      clearPendingScrapbook();
+      clearSavedScrapbookPreview();
       state.content = deepClone(data);
       state.dirty = true;
       renderAll();
@@ -1340,6 +1600,7 @@
     state.dirty = false;
     state.pollId += 1;
     clearPendingPhotos();
+    clearPendingScrapbook();
     renderAll();
     updateSaveState('已载入 · 未修改', '');
     setResult('', []);
@@ -1430,6 +1691,24 @@
           return;
         }
         removePhoto(Number(btn.dataset.photoRemove));
+      });
+    }
+
+    if (els.scrapbookEditor) {
+      els.scrapbookEditor.addEventListener('change', function (event) {
+        var target = event.target;
+        if (!target || !target.classList || !target.classList.contains('scrapbook-file-input')) {
+          return;
+        }
+        var file = target.files && target.files[0];
+        handleScrapbookFile(file);
+      });
+      els.scrapbookEditor.addEventListener('click', function (event) {
+        var btn = event.target && event.target.closest ? event.target.closest('[data-scrapbook-restore]') : null;
+        if (!btn || btn.disabled) {
+          return;
+        }
+        restoreScrapbookDefault();
       });
     }
 

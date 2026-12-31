@@ -863,7 +863,8 @@ img {
   outline-offset: 2px;
 }
 
-.photo-file-input {
+.photo-file-input,
+.scrapbook-file-input {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -879,6 +880,95 @@ img {
   line-height: 1.55;
   color: var(--muted);
   word-break: break-all;
+}
+
+/* 手账主视觉编辑器 */
+.scrapbook-editor {
+  margin-top: 18px;
+}
+
+.scrapbook-card {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 12px 13px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 3px 3px 0 rgba(42, 36, 66, 0.16);
+}
+
+.scrapbook-card.is-pending {
+  background: #fff7dd;
+}
+
+.scrapbook-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scrapbook-card-head strong {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--indigo);
+}
+
+.scrapbook-pill {
+  padding: 2px 9px;
+  border: 1.6px solid var(--ink);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--indigo);
+}
+
+.scrapbook-pill.is-empty { background: var(--lav-light); }
+.scrapbook-pill.is-set { background: var(--mint); }
+.scrapbook-pill.is-pending { background: var(--butter); }
+.scrapbook-pill.is-busy { background: var(--peach); }
+
+.scrapbook-thumb {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--lav-light);
+}
+
+.scrapbook-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.scrapbook-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 11px 14px;
+}
+
+.scrapbook-fields .field-wide {
+  grid-column: 1 / -1;
+}
+
+.scrapbook-fields .field-label {
+  font-size: 10px;
+}
+
+.scrapbook-fields textarea {
+  min-height: 62px;
 }
 
 /* 发布设置 */
