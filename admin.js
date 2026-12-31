@@ -235,18 +235,73 @@
   /* ---------------------------------------------------------
      读取与渲染
      --------------------------------------------------------- */
+  /* 顶部字幕预览：与前台同样用不间断空格收尾（普通空格在行尾会被吞掉，
+     两份字幕会粘成"！！"），并按预览框宽度自动重复铺满，短字幕不再露白/跳变。 */
+  var PREVIEW_GAP = '\u00A0\u00A0';
+  var PREVIEW_SPEED = 26;
+  var previewTickerLine = '';
+
+  function layoutTickerPreview() {
+    var track = els.tickerPreview;
+    if (!track) {
+      return;
+    }
+    var box = track.parentElement;
+    var spans = track.querySelectorAll('span');
+    if (!box || spans.length < 2) {
+      return;
+    }
+    if (box.classList.contains('is-empty')) {
+      spans[0].textContent = previewTickerLine;
+      spans[1].textContent = '';
+      track.style.animationDuration = '';
+      return;
+    }
+    spans[0].textContent = previewTickerLine;
+    spans[1].textContent = '';
+    var unit = spans[0].getBoundingClientRect().width;
+    if (!unit || unit <= 0) {
+      spans[0].textContent = previewTickerLine;
+      spans[1].textContent = previewTickerLine;
+      return;
+    }
+    var space = box.clientWidth;
+    var repeat = Math.max(1, Math.ceil(space / unit) + 1);
+    var filled = '';
+    for (var i = 0; i < repeat; i += 1) {
+      filled += previewTickerLine;
+    }
+    spans[0].textContent = filled;
+    spans[1].textContent = filled;
+    var seconds = (unit * repeat) / PREVIEW_SPEED;
+    track.style.animationDuration = Math.max(10, seconds).toFixed(2) + 's';
+  }
+
+  var previewRaf = 0;
+  function requestPreviewLayout() {
+    if (previewRaf) {
+      return;
+    }
+    previewRaf = window.requestAnimationFrame(function () {
+      previewRaf = 0;
+      layoutTickerPreview();
+    });
+  }
+
   function renderTickerPreview() {
     var raw = Array.isArray(state.content && state.content.ticker) ? state.content.ticker : [];
     var items = raw.map(function (item) { return String(item).trim(); }).filter(Boolean);
-    var line = items.length ? items.join(' ') + ' ' : '还没有字幕，至少写一行再保存～';
+    var empty = !items.length;
+    previewTickerLine = empty ? '还没有字幕，至少写一行再保存～' : items.join(' ') + PREVIEW_GAP;
     els.tickerPreview.textContent = '';
     var span1 = document.createElement('span');
     var span2 = document.createElement('span');
-    span1.textContent = line;
-    span2.textContent = line;
+    span1.textContent = previewTickerLine;
+    span2.textContent = previewTickerLine;
     els.tickerPreview.appendChild(span1);
     els.tickerPreview.appendChild(span2);
-    els.tickerPreview.parentElement.classList.toggle('is-empty', !items.length);
+    els.tickerPreview.parentElement.classList.toggle('is-empty', empty);
+    layoutTickerPreview();
   }
 
   function renderTicker() {
@@ -944,6 +999,7 @@
 
     window.addEventListener('scroll', requestSideUpdate, { passive: true });
     window.addEventListener('resize', requestSideUpdate);
+    window.addEventListener('resize', requestPreviewLayout, { passive: true });
 
     window.addEventListener('beforeunload', function (event) {
       if (state.dirty && !state.saving) {

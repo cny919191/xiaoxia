@@ -849,6 +849,7 @@ img {
 }
 
 .ticker-preview {
+  position: relative;
   overflow: hidden;
   border: 2px solid var(--ink);
   border-radius: 12px;
@@ -856,6 +857,27 @@ img {
   box-shadow: 3px 3px 0 rgba(42, 36, 66, 0.22);
   color: var(--cream);
   padding: 9px 0;
+}
+
+.ticker-preview::before,
+.ticker-preview::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 28px;
+  pointer-events: none;
+}
+
+.ticker-preview::before {
+  left: 0;
+  background: linear-gradient(to right, var(--indigo), rgba(31, 34, 71, 0));
+}
+
+.ticker-preview::after {
+  right: 0;
+  background: linear-gradient(to left, var(--indigo), rgba(31, 34, 71, 0));
 }
 
 .ticker-preview-track {

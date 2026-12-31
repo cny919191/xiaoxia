@@ -54,7 +54,7 @@
 | 功能 | 实现方式 | 说明 |
 |---|---|---|
 | 顶部跑马灯 | CSS 动画，`aria-hidden` 装饰 | 纯视觉，不承载信息 |
-| 顶部滑动字幕（可编辑） | `content.json` 的 `ticker` 数组在加载后填充 `.ticker-track` 的两个 `span`（同文两份实现无缝循环） | 在 `admin.html` 的「顶部滑动字幕」里每行填一条；改完保存即可 |
+| 顶部滑动字幕（可编辑） | `content.json` 的 `ticker` 数组在加载后被拼成一行（行尾用不间断空格留出间隔，避免两份首尾粘连），按屏幕宽度自动重复铺满 `.ticker-track` 的两个等宽 `span` 实现无缝循环；短字幕也不会露白或跳变 | 在 `admin.html` 的「顶部滑动字幕」里每行填一条；改完保存即可 |
 | 编辑后台 | `admin.html` + `admin.css` + `admin.js`，调用 GitHub Contents API 提交 `content.json` | 公开静态页面、不含密钥；Token 仅存于操作者浏览器；保存后自动触发 Pages 部署；见 4.1 |
 | 吸顶导航高亮 | `app.js` 监听滚动，按区块位置给当前链接加 `is-active` 与 `aria-current="location"` | 覆盖 `about` / `favorites` / `photos` / `guestbook` / `findme`；页面最顶部时不强行高亮；滚到页面底部时高亮「找到我」 |
 | 回顶按钮 `#toTop` | `app.js` 切换 `.is-visible` | 页面滚动超过 520px 后出现，点击平滑回到顶部（`prefers-reduced-motion` 下改为瞬间跳转） |
@@ -170,7 +170,7 @@
 
 | 后台分区 | 字段内容 |
 |---|---|
-| 02 · 顶部滑动字幕 | `ticker`：一条一行；前台自动拼接并复制两份循环滚动 |
+| 02 · 顶部滑动字幕 | `ticker`：一条一行；前台自动拼成一行，用不间断空格分隔后自动重复铺满整条并循环滚动 |
 | 03 · 标题与描述 | `meta.title`、`meta.description`（同时更新 `document.title` 与 description/og 描述） |
 | 04 · 首屏 Hero | 眉题、标题前半句、名字、账号、身份短句、自我介绍、标签（标签可增减行） |
 | 05 · 关于我 | 区块标题/副标题、名片标题、正文段落、4 条资料卡、currently 标题与 4 条近况、成分表标题/标签/底部小字、署名 |

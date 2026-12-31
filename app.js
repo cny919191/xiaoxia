@@ -326,6 +326,53 @@
     return el;
   }
 
+  /* 顶部滑动字幕：用不间断空格收尾（普通空格在行尾会被浏览器吞掉，
+     导致两份字幕首尾粘在一起），并按容器宽度自动重复铺满，短字幕也不会露白或跳变。 */
+  var TICKER_GAP = '\u00A0\u00A0';
+  var TICKER_SPEED = 22;
+  var tickerLineText = '';
+  var tickerRaf = 0;
+
+  function layoutTicker() {
+    var track = document.querySelector('.ticker-track');
+    if (!track || !tickerLineText) {
+      return;
+    }
+    var spans = track.querySelectorAll('span');
+    if (spans.length < 2) {
+      return;
+    }
+    var box = track.parentElement;
+    spans[0].textContent = tickerLineText;
+    spans[1].textContent = '';
+    var unit = spans[0].getBoundingClientRect().width;
+    if (!unit || unit <= 0) {
+      spans[0].textContent = tickerLineText;
+      spans[1].textContent = tickerLineText;
+      return;
+    }
+    var space = box ? box.clientWidth : 0;
+    var repeat = Math.max(1, Math.ceil(space / unit) + 1);
+    var filled = '';
+    for (var i = 0; i < repeat; i += 1) {
+      filled += tickerLineText;
+    }
+    spans[0].textContent = filled;
+    spans[1].textContent = filled;
+    var seconds = (unit * repeat) / TICKER_SPEED;
+    track.style.animationDuration = Math.max(12, seconds).toFixed(2) + 's';
+  }
+
+  function requestTickerLayout() {
+    if (tickerRaf) {
+      return;
+    }
+    tickerRaf = window.requestAnimationFrame(function () {
+      tickerRaf = 0;
+      layoutTicker();
+    });
+  }
+
   function applyContent(data) {
     if (!data || typeof data !== 'object') {
       return;
@@ -356,11 +403,8 @@
     if (Array.isArray(data.ticker)) {
       var tickerItems = asList(data.ticker);
       if (tickerItems.length) {
-        var tickerLine = tickerItems.join(' ') + ' ';
-        var tickerSpans = document.querySelectorAll('.ticker-track span');
-        Array.prototype.forEach.call(tickerSpans, function (span) {
-          span.textContent = tickerLine;
-        });
+        tickerLineText = tickerItems.join(' ') + TICKER_GAP;
+        layoutTicker();
       }
     }
 
@@ -562,6 +606,17 @@
         /* 读取失败、离线或 file:// 打开时，保留 HTML 中的默认文案 */
       });
   }
+
+  (function initTicker() {
+    var track = document.querySelector('.ticker-track');
+    var first = track ? track.querySelector('span') : null;
+    if (!first) {
+      return;
+    }
+    tickerLineText = first.textContent;
+    layoutTicker();
+    window.addEventListener('resize', requestTickerLayout, { passive: true });
+  })();
 
   loadSiteContent();
 })();

@@ -139,6 +139,27 @@ a {
   white-space: nowrap;
 }
 
+.ticker::before,
+.ticker::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 26px;
+  pointer-events: none;
+}
+
+.ticker::before {
+  left: 0;
+  background: linear-gradient(to right, var(--indigo), rgba(31, 34, 71, 0));
+}
+
+.ticker::after {
+  right: 0;
+  background: linear-gradient(to left, var(--indigo), rgba(31, 34, 71, 0));
+}
+
 .ticker-track {
   display: flex;
   width: max-content;
