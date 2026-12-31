@@ -19,7 +19,7 @@
         <img src="assets/stickers/star.svg" alt="" width="30" height="30">
         <span class="admin-brand-text">
           <strong>小夏的小宇宙</strong>
-          <small>后台 · 文案与顶部字幕</small>
+          <small>后台 · 文案、字幕与照片</small>
         </span>
       </a>
       <div class="admin-bar-actions">
@@ -205,7 +205,8 @@
             <h2 id="photoAdminTitle">照片墙</h2>
           </div>
         </header>
-        <p class="admin-desc">照片墙的标题、副标题、三个拍立得下方图注和收尾说明。真实照片上传仍按 README 第 4 节替换文件。</p>
+        <p class="admin-desc">直接在下面为 3 个拍立得相框选择本地照片：浏览器会自动压缩成最长边不超过 1600px 的 WebP，点「保存并发布」时连同文案一起上传到 <code>assets/photos/</code>。移除照片后保存即可恢复成「正在冲印中…」占位。</p>
+        <div class="photo-slots-editor" id="photoSlotsEditor"></div>
         <div class="fields" data-fields="photos"></div>
       </section>
 
@@ -242,7 +243,7 @@
   </main>
 
   <footer class="admin-footer wrap">
-    <p>小夏的小宇宙 · 后台只负责编辑 <code>content.json</code>；前台页面保持无声音、无外部请求。</p>
+    <p>小夏的小宇宙 · 后台负责编辑 <code>content.json</code> 与上传照片到 <code>assets/photos/</code>；前台页面保持无声音、无外部请求。</p>
     <p><a href="https://github.com/cny919191/xiaoxia" target="_blank" rel="noopener">cny919191/xiaoxia ↗</a></p>
   </footer>
 

@@ -725,6 +725,162 @@ img {
   min-height: 62px;
 }
 
+/* 照片墙编辑器 */
+.photo-slots-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  align-items: start;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.photo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  padding: 11px 12px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 3px 3px 0 rgba(42, 36, 66, 0.16);
+}
+
+.photo-card.is-pending {
+  background: #fff7dd;
+}
+
+.photo-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.photo-card-head strong {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--indigo);
+}
+
+.photo-pill {
+  padding: 2px 9px;
+  border: 1.6px solid var(--ink);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--indigo);
+}
+
+.photo-pill.is-empty { background: var(--lav-light); }
+.photo-pill.is-set { background: var(--mint); }
+.photo-pill.is-pending { background: var(--butter); }
+.photo-pill.is-busy { background: var(--peach); }
+
+.photo-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 3.2;
+  overflow: hidden;
+  padding: 8px;
+  border: 1.6px dashed rgba(42, 36, 66, 0.42);
+  border-radius: 10px;
+  background: rgba(226, 224, 255, 0.45);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.photo-thumb.has-preview {
+  padding: 0;
+  border-style: solid;
+  border-color: var(--ink);
+  background: var(--indigo);
+}
+
+.photo-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-photo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 5px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--cream);
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-photo:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.btn-photo:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.btn-photo:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-photo-primary { background: var(--butter); }
+.btn-photo-ghost { background: #ffffff; }
+
+.btn-photo:focus-within,
+.btn-photo:focus-visible {
+  outline: 3px solid var(--lav);
+  outline-offset: 2px;
+}
+
+.photo-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.photo-card-detail {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.55;
+  color: var(--muted);
+  word-break: break-all;
+}
+
 /* 发布设置 */
 .form-grid {
   display: grid;

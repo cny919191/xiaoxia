@@ -55,7 +55,7 @@
 |---|---|---|
 | 顶部跑马灯 | CSS 动画，`aria-hidden` 装饰 | 纯视觉，不承载信息 |
 | 顶部滑动字幕（可编辑） | `content.json` 的 `ticker` 数组在加载后被拼成一行（行尾用不间断空格留出间隔，避免两份首尾粘连），按屏幕宽度自动重复铺满 `.ticker-track` 的两个等宽 `span` 实现无缝循环；短字幕也不会露白或跳变 | 在 `admin.html` 的「顶部滑动字幕」里每行填一条；改完保存即可 |
-| 编辑后台 | `admin.html` + `admin.css` + `admin.js`，调用 GitHub Contents API 提交 `content.json` | 公开静态页面、不含密钥；Token 仅存于操作者浏览器；保存后自动触发 Pages 部署；见 4.1 |
+| 编辑后台 | `admin.html` + `admin.css` + `admin.js`，调用 GitHub Contents API 提交 `content.json` 并上传照片到 `assets/photos/` | 公开静态页面、不含密钥；Token 仅存于操作者浏览器；保存后自动触发 Pages 部署；见 4.1 |
 | 吸顶导航高亮 | `app.js` 监听滚动，按区块位置给当前链接加 `is-active` 与 `aria-current="location"` | 覆盖 `about` / `favorites` / `photos` / `guestbook` / `findme`；页面最顶部时不强行高亮；滚到页面底部时高亮「找到我」 |
 | 回顶按钮 `#toTop` | `app.js` 切换 `.is-visible` | 页面滚动超过 520px 后出现，点击平滑回到顶部（`prefers-reduced-motion` 下改为瞬间跳转） |
 | 人物画像 | `<picture>`：优先 `assets/portrait.webp`，回退 `assets/portrait.jpg` | 两张均为 1200×1200；首屏图带 `fetchpriority="high"` |
@@ -147,7 +147,7 @@
 
 ## 4. 更新与维护
 
-### 4.1 用后台修改全站文案与顶部滑动字幕（推荐）
+### 4.1 用后台修改全站文案、顶部滑动字幕与照片（推荐）
 
 后台地址：<https://cny919191.github.io/xiaoxia/admin.html>（也可以本地用 `http://127.0.0.1:8766/admin.html` 打开；未放在前台导航里，知道地址即可）。
 
@@ -162,9 +162,10 @@
 **怎么改、怎么发布：**
 
 - 在后台右侧直接改文字；顶部滑动字幕在「02 · 顶部滑动字幕」里，**每行一条**，下方有实时预览。
-- 改完点右上角 **保存并发布**（或按 `Ctrl + S`）。后台会把新的 `content.json` 通过 GitHub Contents API 提交到仓库 `main`，并自动触发 `.github/workflows/pages.yml` 重新部署。
+- 照片在「07 · 照片墙」：每个相框卡片点「选择照片 / 更换照片」，选本地图片即可（JPG / PNG / WebP 等，≤ 25 MB）；浏览器会自动压缩成最长边 1600px 的 WebP（必要时会继续降到 1280 / 1024px，目标 ≤ 800 KB），并立即显示本地预览。点「移除照片」可把该相框恢复成「正在冲印中…」占位。选好的照片会显示「待保存」，**不会立刻上传**，点「保存并发布」时才上传。
+- 改完点右上角 **保存并发布**（或按 `Ctrl + S`）。后台会先把有变动的照片以 `assets/photos/photo-1.webp`（或 `.jpg`）传到仓库，再把新的 `content.json` 通过 GitHub Contents API 提交到仓库 `main`（照片地址写在 `photos.items[N].src`，带 `?v=时间戳` 避开浏览器缓存），并自动触发 `.github/workflows/pages.yml` 重新部署。
 - 提交后页面顶部先显示「已提交 · 等待部署」，后台随后每 5 秒检查线上 `content.json`，通常 1–2 分钟会变成「已发布并上线 ✓」。若超过两分钟仍显示排队，可点提示里的 Actions 链接查看部署进度。
-- 左侧提供「导出 JSON 备份 / 导入 JSON / 撤销未保存修改」，方便离线保存或恢复。修改后尚未保存就离开页面时，浏览器会弹出确认。
+- 左侧提供「导出 JSON 备份 / 导入 JSON / 撤销未保存修改」，方便离线保存或恢复（导出/导入的 JSON 只包含 `photos.items[N].src` 路径，**不包含图片本身**；导入后图片仍需能通过原路径访问，或重新选择照片）。修改后尚未保存就离开页面时，浏览器会弹出确认。
 
 **后台可编辑范围（全部写入 `content.json`）：**
 
@@ -175,49 +176,50 @@
 | 04 · 首屏 Hero | 眉题、标题前半句、名字、账号、身份短句、自我介绍、标签（标签可增减行） |
 | 05 · 关于我 | 区块标题/副标题、名片标题、正文段落、4 条资料卡、currently 标题与 4 条近况、成分表标题/标签/底部小字、署名 |
 | 06 · 喜欢的东西 | 4 张喜好卡的标题、说明、底部小标签（图标与配色按 1–4 顺序固定） |
-| 07 · 照片墙 | 区块标题/副标题、3 条拍立得图注、收尾说明（**真实照片文件仍按 4.2 手动替换**） |
+| 07 · 照片墙 | 3 个相框的选择 / 更换 / 移除照片（上传到 `assets/photos/photo-1..3.webp`，写入 `photos.items`）、区块标题/副标题、3 条拍立得图注、收尾说明 |
 | 08 · 留言便签 | 标题/副标题、输入框占位与提示、两张固定便签的文字与署名 |
 | 09 · 找到我 / 页脚 | 「找到我」标题/正文/脚注；页脚版权行、标语、更新日期 |
 
-不在后台范围：GitHub 外链地址、导航/按钮等固定结构与图标、照片与贴纸文件替换、配色与 CSS 布局（这些按下表直接改代码或素材）。
+不在后台范围：GitHub 外链地址、导航/按钮等固定结构与图标、贴纸与徽章等固定素材、配色与 CSS 布局（这些按下表直接改代码或素材）。
 
 > **重要**：前台的可编辑文案以 `content.json` 为准。只改 `index.html` 里对应的默认文字不会覆盖 `content.json` 里的旧值——请用后台改，或直接改 `content.json` 并提交。
 >
 > **安全**：`admin.html` 本身是公开静态页面、不含任何密钥；Token 只保存在你的浏览器里，保存时直接请求 `api.github.com`，不经过第三方服务器。不要在公共电脑勾选「记住」；不用时建议到 GitHub 设置里吊销 Token，或换成仅授权此仓库的细粒度 Token。
 
-### 4.2 照片墙替换步骤
+### 4.2 照片墙：在后台更换照片（推荐）
 
-照片墙位于 `index.html` 的 `<!-- Photos -->` 注释下方：`<div class="photo-wall" id="photoWall">` 里现在有 3 个 `<figure class="polaroid polaroid-1/2/3">`，每个里面有一个占位槽：
+照片墙由 `content.json` 的 `photos.items` 驱动：
 
-```html
-<div class="photo-slot slot-lav" data-photo-slot="1" role="img" aria-label="照片位 1：正在冲印中">
-  <img src="assets/stickers/camera.svg" alt="" aria-hidden="true" width="78" height="78">
-  <span>照片 01<small>正在冲印中…</small></span>
-</div>
+```json
+"items": [
+  { "src": "assets/photos/photo-1.webp?v=1767190000000" },
+  { "src": "" },
+  { "src": "" }
+]
 ```
 
-按下面 6 步换成真实照片（以 1 号槽为例）：
+`src` 为空字符串时显示「正在冲印中…」占位；有值时前台会按槽位顺序（`data-photo-slot="1/2/3"`）把对应图片渲染成 `img.photo-real` 铺满相框。`src` 只接受 `assets/photos/` 下的图片相对路径，外链、`javascript:`、含 `..` 的路径都会被忽略并保持占位。
 
-1. **放照片**：把照片放进 `assets/photos/`，例如 `assets/photos/photo-01.jpg`。建议 JPG（或 WebP），横图 4:3 左右最合适——槽位比例是 `aspect-ratio: 4 / 3.35`，照片会被 `object-fit: cover` 等比裁切填满。宽度 1200–1600px、单张 300–500 KB 以内足够；文件名用小写英文/数字，避免空格和中文。
-2. **加 `has-photo` 类**：找到对应槽位（`data-photo-slot="1"` 的是 `slot-lav`，`2` 是 `slot-butter`，`3` 是 `slot-peach`），把 `class` 改成 `photo-slot slot-lav has-photo`。`style.css` 已有 `.photo-slot.has-photo` 规则：去掉虚线边框与内边距、改为深靛实线边框、让照片铺满。
-3. **用真实图片替换占位内容**：删掉槽位里的占位贴纸 `<img>` 和 `<span>照片 0N…</span>`，换成下面这段（**`photo-real` 类必须保留**，否则会被 `.photo-slot img { width:72px; height:72px }` 规则压成小图标；同时去掉原来的 `role="img"` 与 `aria-label`，因为现在里面是真实的 `<img>`）：
+**后台操作步骤：**
 
-   ```html
-   <div class="photo-slot slot-lav has-photo" data-photo-slot="1">
-     <img class="photo-real" src="assets/photos/photo-01.jpg"
-          alt="照片内容的中文描述（换成这张照片实际拍到的内容）"
-          width="1200" height="900" loading="lazy" decoding="async">
-   </div>
-   ```
+1. 打开 <https://cny919191.github.io/xiaoxia/admin.html>，点左侧「07 · 照片墙」。
+2. 在对应照片卡片（照片 01 / 02 / 03）点「选择照片」或「更换照片」，选一张本地图片。支持 JPG / PNG / WebP 等常见图片，单张原始文件 ≤ 25 MB。
+3. 浏览器会自动处理并显示预览与压缩结果：最长边缩到 1600px 以内（原图更小则保持原尺寸），输出 WebP（浏览器不支持 WebP 时退回 JPEG），质量从 0.86 起，若仍超过 800 KB 会自动降到 0.72 / 1280px / 1024px；画布会先填白底，透明 PNG 不会变黑。
+4. 想换一张就再点「更换照片」；想变回占位就点「移除照片」并把修改保存。
+5. 改好图注（「拍立得图注」三行分别对应三张）和标题后，点右上角「保存并发布」。后台会先上传照片到 `assets/photos/photo-1.webp`（按槽位固定文件名，重新上传会覆盖同一个路径），再提交 `content.json`，其中 `photos.items[N].src` 写成 `assets/photos/photo-1.webp?v=时间戳`（`?v=` 用于避开浏览器缓存）。
+6. 等状态变成「已发布并上线 ✓」后刷新前台即可看到。相框比例是 `aspect-ratio: 4 / 3.35`，照片以 `object-fit: cover` 居中裁切，建议横图 4:3 左右构图；竖图也能用，但两侧会被裁掉。
 
-   `width` / `height` 填图片真实像素尺寸（用于预留比例、防止布局跳动）；`alt` 写有意义的描述。
-4. **更新图注**：把该 `<figure>` 里的 `<figcaption>` 占位句（如「— 留一格给好看的光 —」）改成这张照片的说明文字。
-5. **改收尾文案**：3 张都替换完后，把 `<p class="photo-note">…照片还没到齐，等它们到了，这里就会亮起来。</p>` 改成合适的话或直接删除；照片墙标题 `#photosTitle`「照片还在冲印中…」和副标题 `.section-sub` 也可按需改成「我的照片」之类。
-6. **本地验证**：刷新本地预览，确认照片铺满槽位、不变形不溢出、无横向滚动条；手机宽度也看一眼。
+> **说明**
+> - 上传的 `?v=` 时间戳每次发布都会更新；不要手动删掉查询参数，否则可能短时间看到旧图。
+> - 「移除照片」只会清空 `photos.items[N].src` 并在页面上恢复占位，不会删除仓库里已上传的 `assets/photos/photo-N.*` 文件（留着不碍事，也方便以后恢复）；如确实要清理，可在 GitHub 仓库里手动删除。
+> - 后台需要 Token 具备 `Contents: Read and write` 权限（和提交 `content.json` 是同一个权限），不需要额外授权。
+> - 照片文件上传失败或 `content.json` 提交失败时，页面会报错并保留你选好的本地预览，可以直接重试「保存并发布」。
 
-> **注意**：照片墙标题、副标题、三个拍立得图注和收尾说明都由 `content.json` 的 `photos` 字段在加载后覆盖（`index.html` 里的文字只是兜底）。替换照片时，图注/标题请同时在后台「07 · 照片墙」里改，或直接改 `content.json`，否则线上仍显示旧文案。
+**手动替换（不使用后台时的备用方案）：**
 
-增删照片位：复制/删除整个 `<figure class="polaroid polaroid-N">` 块即可，保持 `polaroid-N` 与 `data-photo-slot="N"` 序号不重复，网格会自动排布（桌面端 3 列）。`style.css` 里为 `.polaroid-1/2/3` 写了轻微旋转角度，若新增 4 号可在 CSS 里补一条相应规则（不补也能正常显示）。
+照片墙的 3 个相框结构仍在 `index.html` 的 `<!-- Photos -->` → `<div class="photo-wall" id="photoWall">` 里，每个 `<figure class="polaroid polaroid-N">` 内是占位槽 `div.photo-slot[data-photo-slot="N"]`。前台加载 `content.json` 后会按 `photos.items[N].src` 动态插入 `img.photo-real` 并加上 `has-photo` 类；所以你只需把图片放进 `assets/photos/` 并在 `content.json` 里填 `items[N].src`（同时用 `captions` 改图注）即可，不需要改 HTML 的占位结构。
+
+如果是要**新增第 4 个相框**，才需要复制一份 `<figure class="polaroid">` 结构（保持 `data-photo-slot` 与 `polaroid-N` 序号不重复）、在 `content.json.photos.items` 和 `photos.captions` 各补一项，并在 `style.css` 的 `.polaroid-1/2/3` 旁补一条 `.polaroid-4` 旋转角度；后台目前固定管理 3 个相框。
 
 ### 4.3 文案与链接入口
 
@@ -230,7 +232,7 @@
 | 品牌名 / 导航 / 按钮 / 区块小标题 | `index.html` 的 `.nav-brand`、`.nav-links`、`.hero-actions`、`.section-kicker` 等固定结构；改导航时 `href="#区块id"` 与 `data-nav="区块id"` 要对应 |
 | Hero / 关于我 / 喜欢的东西 / 照片墙 / 留言 / 找到我 / 页脚的主要文案 | 后台对应分区（写入 `content.json`）；`index.html` 中带 `data-text` / `data-photo-caption` 的元素只是无 JS 或读取失败时的默认兜底 |
 | 手账主视觉图注 | `.scrapbook-figure figcaption`（固定文案，不在后台） |
-| 照片墙真实照片与相框结构 | 见 4.2，仍要改 `index.html` + 上传 `assets/photos/` |
+| 照片墙真实照片与相框结构 | 照片用后台「07 · 照片墙」上传/移除（写入 `content.json.photos.items` 与 `assets/photos/`）；相框 HTML 结构只在新增/删除相框时改，见 4.2 |
 | 留言字数 / 张数上限 | 改 `index.html` 的 `maxlength="80"` 与 `app.js` 的 `GB_MAX`（默认 24）、`GB_LENGTH`（默认 80）；常规占位/提示/固定便签文字在后台「留言便签」里改 |
 | 外链 | 只有 GitHub 主页 `https://github.com/cny919191`（Hero 按钮、找到我按钮）和仓库 `https://github.com/cny919191/xiaoxia`（页脚 source 链接）；若仓库改名，同时改 `og:url` 与 `og:image` |
 | 新增导航区块 | 在 `.nav-links` 加 `<a href="#新id" data-nav="新id">`，给新 `<section>` 设同 `id`，并把该 `id` 加进 `app.js` 里 `sections = [...]` 数组 |
@@ -322,14 +324,14 @@ python -m http.server 8766 --bind 127.0.0.1
 
 - 目标浏览器：**Firefox 162.0.2**（页脚也写着 “Best viewed with Firefox”）；整站交互验收在 Firefox 上完成，Chromium / Edge 未单独做整站回归；不支持 IE。
 - **最终断言数量与通过情况以 `测试文件\小夏介绍站构建\result.json` 为准**（工作区路径：`D:\python\测试文件\小夏介绍站构建\result.json`）。本 README 不抄录、不估算断言数字——数字会随验收脚本调整而变化，请直接查看该文件。
-- 后台相关验收结果也放在同一目录：`content_override_result.json`（改 `content.json` 后前台各区块覆盖）、`admin_local_result.json`（后台表单/预览/校验/移动端）、`admin_save_result.json`（后台真实提交到临时分支 `admin-test` 后即删除，不动 `main`）。
+- 后台相关验收结果也放在同一目录：`content_override_result.json`（改 `content.json` 后前台各区块覆盖，含照片墙按 `photos.items` 渲染与拒绝外链）、`admin_local_result.json`（后台表单/预览/照片选择压缩/撤销/校验/移动端）、`admin_save_result.json`（后台真实提交到临时分支 `admin-test` 后即删除，不动 `main`；含真实照片上传与校验收到的文件）。
 - 测试目录 `测试文件\小夏介绍站构建\` 里还留有验收脚本、截图与生成记录（如 `verify_xiaoxia.mjs`、`verify_admin_local.mjs`、`verify_admin_save.mjs`、`verify_content_override.mjs`、`shoot_xiaoxia.mjs` 等），复验或追溯素材来源时看那里；这些文件不属于站点，不部署。
 
 ### 7.2 已知事项与限制
 
 1. **便签只保存在本机浏览器**：留言数据存在访客本机的 `localStorage`（键 `xiaoxia.guestbook.v1`），不会同步到其他设备，也不会被站主看到——其他人访问页面时看到的只有他们自己的便签。换浏览器、换设备、清除站点数据/缓存，或使用无痕模式后关闭，便签都会丢失。页面里两张固定欢迎便签写死在 HTML 中，不受影响。请提醒访客不要在便签里写重要秘密。
 2. **localStorage 按 origin 隔离**：直接双击 `file://` 打开、`http://127.0.0.1:8766/`、`http://127.0.0.1:其他端口/`、`https://cny919191.github.io/xiaoxia/` 各自是不同 origin，彼此的便签互不可见；换端口/换地址后「原来的便签不见了」属于浏览器机制，不是 bug。
-3. **照片墙仍是占位**：3 个槽位目前显示「照片 0N 正在冲印中…」，`assets/photos/` 里目前只有放置说明 `README.md`，等待用户提供真实照片后按 4.2 替换；照片墙标题/图注的文案由 `content.json` 的 `photos` 字段覆盖，替换照片时请在后台或 `content.json` 同步改文案。
+3. **照片墙可由后台上传/更换/移除**：默认 3 个槽位仍是「正在冲印中…」占位（`content.json.photos.items` 里 `src` 为空）。在后台「07 · 照片墙」选图并保存后，照片上传为 `assets/photos/photo-1.webp`（或 `.jpg`）并在 `content.json.photos.items[N].src` 写入带 `?v=` 的地址；照片墙标题/图注/收尾说明仍由 `content.json` 的 `photos` 字段控制。移除照片只清空引用、恢复占位，不删除仓库里已有的照片文件。
 4. **无声音/无音频是用户明确要求**：页面没有任何播放器、点歌台、背景音乐、音效、`<audio>` 或 Web Audio 代码；后续维护请保持这一点。**如以后想新增任何声音功能，请先重新征得用户同意。**
 5. **没有暗黑模式**：仅浅色手账主题，无主题切换，不随系统外观变化。
 6. **字体来自系统回退**：不加载外部字体，不同系统/未安装 Noto、雅黑、苹方等字体时字形会有细微差异，属预期现象。

@@ -549,6 +549,28 @@
           node.textContent = photoCaptions[index];
         }
       });
+
+      var photoItems = Array.isArray(data.photos.items) ? data.photos.items : [];
+      var photoSlots = document.querySelectorAll('[data-photo-slot]');
+      Array.prototype.forEach.call(photoSlots, function (slot, index) {
+        var item = photoItems[index] && typeof photoItems[index] === 'object' ? photoItems[index] : {};
+        var photoSrc = asText(item.src, '');
+        /* 只接受本站 assets/photos/ 下的相对路径，拒绝外链/脚本等其它形式 */
+        if (!/^assets\/photos\/[A-Za-z0-9._-]+(?:\?v=[A-Za-z0-9._-]+)?$/.test(photoSrc)) {
+          return;
+        }
+        slot.classList.add('has-photo');
+        slot.removeAttribute('role');
+        slot.removeAttribute('aria-label');
+        slot.textContent = '';
+        var photoImg = document.createElement('img');
+        photoImg.className = 'photo-real';
+        photoImg.src = photoSrc;
+        photoImg.alt = asText(item.alt, '照片 ' + pad2(index + 1));
+        photoImg.loading = 'lazy';
+        photoImg.decoding = 'async';
+        slot.appendChild(photoImg);
+      });
     }
 
     if (data.guestbook && typeof data.guestbook === 'object') {

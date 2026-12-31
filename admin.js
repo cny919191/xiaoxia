@@ -96,7 +96,10 @@
     dirty: false,
     saving: false,
     loading: true,
-    pollId: 0
+    pollId: 0,
+    pendingPhotos: {},
+    photoBusy: {},
+    photoSavedPreviews: {}
   };
 
   var els = {
@@ -118,6 +121,7 @@
     publishResult: document.getElementById('publishResult'),
     tickerInput: document.getElementById('tickerInput'),
     tickerPreview: document.getElementById('tickerPreview'),
+    photoSlotsEditor: document.getElementById('photoSlotsEditor'),
     exportBtn: document.getElementById('exportBtn'),
     resetBtn: document.getElementById('resetBtn'),
     importFile: document.getElementById('importFile'),
@@ -449,6 +453,340 @@
     return block;
   }
 
+  /* ---------------------------------------------------------
+     照片墙：本地选择 → 浏览器内压缩 → 保存时上传 assets/photos/photo-N.*
+     --------------------------------------------------------- */
+  var PHOTO_SLOTS = 3;
+  var PHOTO_MAX_INPUT_BYTES = 25 * 1024 * 1024;
+  var PHOTO_TARGET_BYTES = 800 * 1024;
+
+  function ensurePhotoItems(data) {
+    var target = data || state.content;
+    if (!target) {
+      return [];
+    }
+    if (!target.photos || typeof target.photos !== 'object' || Array.isArray(target.photos)) {
+      target.photos = {};
+    }
+    var items = Array.isArray(target.photos.items) ? target.photos.items : [];
+    for (var i = 0; i < PHOTO_SLOTS; i += 1) {
+      if (!items[i] || typeof items[i] !== 'object' || Array.isArray(items[i])) {
+        items[i] = {};
+      }
+      if (typeof items[i].src !== 'string') {
+        items[i].src = '';
+      }
+    }
+    items.length = PHOTO_SLOTS;
+    target.photos.items = items;
+    return items;
+  }
+
+  function formatBytes(bytes) {
+    var n = Number(bytes) || 0;
+    if (n >= 1024 * 1024) {
+      return (n / 1024 / 1024).toFixed(2) + ' MB';
+    }
+    return Math.max(1, Math.round(n / 1024)) + ' KB';
+  }
+
+  function revokeObjectUrl(url) {
+    if (!url) {
+      return;
+    }
+    try {
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      /* 忽略 */
+    }
+  }
+
+  function clearPendingPhotos() {
+    Object.keys(state.pendingPhotos).forEach(function (key) {
+      revokeObjectUrl(state.pendingPhotos[key] && state.pendingPhotos[key].previewUrl);
+    });
+    state.pendingPhotos = {};
+    state.photoBusy = {};
+  }
+
+  function clearPhotoSavedPreviews() {
+    Object.keys(state.photoSavedPreviews).forEach(function (key) {
+      revokeObjectUrl(state.photoSavedPreviews[key] && state.photoSavedPreviews[key].url);
+    });
+    state.photoSavedPreviews = {};
+  }
+
+  function loadPhotoImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var im = new Image();
+      im.onload = function () {
+        URL.revokeObjectURL(url);
+        resolve(im);
+      };
+      im.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('无法解码这张图片'));
+      };
+      im.src = url;
+    });
+  }
+
+  function loadPhotoSource(file) {
+    if (typeof window.createImageBitmap === 'function') {
+      return window.createImageBitmap(file, { imageOrientation: 'from-image' }).catch(function () {
+        return loadPhotoImage(file);
+      });
+    }
+    return loadPhotoImage(file);
+  }
+
+  function canvasToBlob(canvas, type, quality) {
+    return new Promise(function (resolve) {
+      canvas.toBlob(function (blob) {
+        resolve(blob);
+      }, type, quality);
+    });
+  }
+
+  function canEncodeWebp() {
+    try {
+      var c = document.createElement('canvas');
+      c.width = 1;
+      c.height = 1;
+      return c.toDataURL('image/webp').indexOf('data:image/webp') === 0;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  async function compressPhotoFile(file) {
+    if (!file) {
+      throw new Error('没有选择文件');
+    }
+    if (file.type && !/^image\//i.test(file.type)) {
+      throw new Error('请选择图片文件（JPG / PNG / WebP 等）');
+    }
+    if (file.size > PHOTO_MAX_INPUT_BYTES) {
+      throw new Error('图片超过 25 MB，请先压缩后再上传');
+    }
+    var source = await loadPhotoSource(file);
+    var sourceW = source.width || source.naturalWidth || 0;
+    var sourceH = source.height || source.naturalHeight || 0;
+    if (!sourceW || !sourceH) {
+      throw new Error('无法读取图片尺寸');
+    }
+    var webp = canEncodeWebp();
+    var mime = webp ? 'image/webp' : 'image/jpeg';
+    var ext = webp ? 'webp' : 'jpg';
+    var attempts = [
+      { maxSide: 1600, quality: 0.86 },
+      { maxSide: 1600, quality: 0.72 },
+      { maxSide: 1280, quality: 0.8 },
+      { maxSide: 1024, quality: 0.8 }
+    ];
+    var result = null;
+    try {
+      for (var i = 0; i < attempts.length; i += 1) {
+        var attempt = attempts[i];
+        var scale = Math.min(1, attempt.maxSide / Math.max(sourceW, sourceH));
+        var w = Math.max(1, Math.round(sourceW * scale));
+        var h = Math.max(1, Math.round(sourceH * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) {
+          throw new Error('浏览器无法处理图片');
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(source, 0, 0, w, h);
+        var blob = await canvasToBlob(canvas, mime, attempt.quality);
+        if (!blob) {
+          throw new Error('图片压缩失败');
+        }
+        result = { blob: blob, mime: mime, ext: ext, width: w, height: h, bytes: blob.size };
+        if (blob.size <= PHOTO_TARGET_BYTES) {
+          break;
+        }
+      }
+    } finally {
+      if (source && typeof source.close === 'function') {
+        try {
+          source.close();
+        } catch (err) {
+          /* 忽略 */
+        }
+      }
+    }
+    if (!result) {
+      throw new Error('图片压缩失败');
+    }
+    return result;
+  }
+
+  function blobToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var data = String(reader.result || '');
+        var comma = data.indexOf(',');
+        resolve(comma >= 0 ? data.slice(comma + 1) : '');
+      };
+      reader.onerror = function () {
+        reject(new Error('读取图片数据失败'));
+      };
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function renderPhotoSlots() {
+    var holder = els.photoSlotsEditor;
+    if (!holder || !state.content) {
+      return;
+    }
+    var items = ensurePhotoItems(state.content);
+    holder.textContent = '';
+    for (var i = 0; i < PHOTO_SLOTS; i += 1) {
+      (function (index, item) {
+        var busy = Boolean(state.photoBusy[index]);
+        var pending = state.pendingPhotos[index] || null;
+        var savedPreview = state.photoSavedPreviews[index] || null;
+        var currentSrc = typeof item.src === 'string' ? item.src : '';
+        var previewUrl = '';
+        if (pending) {
+          previewUrl = pending.previewUrl;
+        } else if (savedPreview && savedPreview.src === currentSrc) {
+          previewUrl = savedPreview.url;
+        } else if (currentSrc) {
+          previewUrl = currentSrc;
+        }
+
+        var card = document.createElement('div');
+        card.className = 'photo-card' + (busy ? ' is-busy' : '') + (pending ? ' is-pending' : '');
+        card.dataset.photoIndex = String(index);
+
+        var head = document.createElement('div');
+        head.className = 'photo-card-head';
+        var title = document.createElement('strong');
+        title.textContent = '照片 ' + pad2(index + 1);
+        var pill = document.createElement('span');
+        pill.className = 'photo-pill ' + (busy ? 'is-busy' : pending ? 'is-pending' : previewUrl ? 'is-set' : 'is-empty');
+        pill.textContent = busy ? '处理中…' : pending ? '待保存 · ' + formatBytes(pending.bytes) : previewUrl ? '已有照片' : '占位中';
+        head.appendChild(title);
+        head.appendChild(pill);
+        card.appendChild(head);
+
+        var thumb = document.createElement('div');
+        thumb.className = 'photo-thumb' + (previewUrl ? ' has-preview' : '');
+        if (previewUrl) {
+          var img = document.createElement('img');
+          img.src = previewUrl;
+          img.alt = '照片 ' + pad2(index + 1) + ' 预览';
+          thumb.appendChild(img);
+        } else {
+          var empty = document.createElement('span');
+          empty.textContent = busy ? '正在处理图片…' : '还没有照片 · 选择本地图片即可替换';
+          thumb.appendChild(empty);
+        }
+        card.appendChild(thumb);
+
+        var actions = document.createElement('div');
+        actions.className = 'photo-card-actions';
+        var pickLabel = document.createElement('label');
+        pickLabel.className = 'btn-photo btn-photo-primary';
+        pickLabel.textContent = previewUrl ? '更换照片' : '选择照片';
+        var fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = 'image/*';
+        fileInput.className = 'photo-file-input';
+        fileInput.dataset.photoPick = String(index);
+        fileInput.setAttribute('aria-label', '选择照片 ' + pad2(index + 1));
+        pickLabel.appendChild(fileInput);
+        actions.appendChild(pickLabel);
+
+        var removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn-photo btn-photo-ghost';
+        removeBtn.dataset.photoRemove = String(index);
+        removeBtn.textContent = '移除照片';
+        removeBtn.disabled = busy || (!pending && !currentSrc);
+        actions.appendChild(removeBtn);
+        card.appendChild(actions);
+
+        var detail = document.createElement('p');
+        detail.className = 'photo-card-detail';
+        if (busy) {
+          detail.textContent = '正在读取并压缩图片…';
+        } else if (pending) {
+          detail.textContent = pending.width + '×' + pending.height + ' · 压缩后 ' + formatBytes(pending.bytes) + ' · 保存并发布时上传';
+        } else if (currentSrc) {
+          detail.textContent = '线上文件：' + currentSrc;
+        } else {
+          detail.textContent = '支持 JPG / PNG / WebP，自动压缩为最长边 1600px';
+        }
+        card.appendChild(detail);
+
+        holder.appendChild(card);
+      })(i, items[i]);
+    }
+  }
+
+  async function handlePhotoFile(index, file) {
+    if (!file) {
+      return;
+    }
+    state.photoBusy[index] = true;
+    renderPhotoSlots();
+    try {
+      var info = await compressPhotoFile(file);
+      var old = state.pendingPhotos[index];
+      if (old) {
+        revokeObjectUrl(old.previewUrl);
+      }
+      state.pendingPhotos[index] = {
+        blob: info.blob,
+        mime: info.mime,
+        ext: info.ext,
+        width: info.width,
+        height: info.height,
+        bytes: info.bytes,
+        sourceName: file.name || ('photo-' + (index + 1)),
+        previewUrl: URL.createObjectURL(info.blob)
+      };
+      delete state.photoBusy[index];
+      markDirty();
+      renderPhotoSlots();
+      showToast('照片 ' + pad2(index + 1) + ' 已选好（压缩后 ' + formatBytes(info.bytes) + '），保存并发布时上传');
+    } catch (err) {
+      delete state.photoBusy[index];
+      renderPhotoSlots();
+      showToast('照片处理失败：' + (err && err.message ? err.message : '不支持的图片'));
+    }
+  }
+
+  function removePhoto(index) {
+    var pending = state.pendingPhotos[index];
+    if (pending) {
+      revokeObjectUrl(pending.previewUrl);
+      delete state.pendingPhotos[index];
+    }
+    var savedPreview = state.photoSavedPreviews[index];
+    if (savedPreview) {
+      revokeObjectUrl(savedPreview.url);
+      delete state.photoSavedPreviews[index];
+    }
+    var items = ensurePhotoItems(state.content);
+    var hadSrc = Boolean(items[index].src);
+    items[index].src = '';
+    if (pending || hadSrc || savedPreview) {
+      markDirty();
+      renderPhotoSlots();
+      showToast('已移除照片 ' + pad2(index + 1) + '，保存并发布后生效');
+    }
+  }
+
   function renderFields() {
     Object.keys(SCHEMA).forEach(function (group) {
       var container = document.querySelector('[data-fields="' + group + '"]');
@@ -465,6 +803,7 @@
   function renderAll() {
     renderTicker();
     renderFields();
+    renderPhotoSlots();
   }
 
   function handleEditorInput(event) {
@@ -527,6 +866,9 @@
       if (!Array.isArray(data.ticker)) {
         data.ticker = [];
       }
+      ensurePhotoItems(data);
+      clearPendingPhotos();
+      clearPhotoSavedPreviews();
       state.content = deepClone(data);
       state.savedSnapshot = deepClone(data);
       state.dirty = false;
@@ -741,6 +1083,40 @@
     window.setTimeout(checkOnce, 5000);
   }
 
+  async function uploadPhotoToGitHub(owner, repo, branch, headers, path, blob, message) {
+    var url = 'https://api.github.com/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) + '/contents/' + path.split('/').map(encodeURIComponent).join('/');
+    var getResponse = await fetch(url + '?ref=' + encodeURIComponent(branch) + '&t=' + Date.now(), {
+      method: 'GET',
+      headers: headers,
+      cache: 'no-store'
+    });
+    var sha = null;
+    if (getResponse.status === 200) {
+      var existing = await getResponse.json();
+      sha = existing && existing.sha ? existing.sha : null;
+    } else if (getResponse.status !== 404) {
+      throw await buildApiError(getResponse, '读取照片文件失败');
+    }
+    var base64 = await blobToBase64(blob);
+    var putBody = {
+      message: message,
+      content: base64,
+      branch: branch
+    };
+    if (sha) {
+      putBody.sha = sha;
+    }
+    var putResponse = await fetch(url, {
+      method: 'PUT',
+      headers: Object.assign({}, headers, { 'Content-Type': 'application/json; charset=utf-8' }),
+      body: JSON.stringify(putBody)
+    });
+    if (!putResponse.ok) {
+      throw await buildApiError(putResponse, '照片上传失败');
+    }
+    return await putResponse.json();
+  }
+
   async function publish() {
     if (state.saving || state.loading || !state.content) {
       return;
@@ -777,14 +1153,24 @@
     }
 
     state.content.ticker = tickerItems;
-    var jsonText = JSON.stringify(state.content, null, 2) + '\n';
-    if (new TextEncoder().encode(jsonText).length > 200000) {
+    ensurePhotoItems(state.content);
+    if (Object.keys(state.photoBusy).length) {
+      showToast('照片还在处理中，请稍候再保存');
+      return;
+    }
+    var snapshot = deepClone(state.content);
+    ensurePhotoItems(snapshot);
+    var pendingIndexes = Object.keys(state.pendingPhotos).filter(function (key) {
+      return state.pendingPhotos[key] && state.pendingPhotos[key].blob;
+    }).map(Number).sort(function (a, b) {
+      return a - b;
+    });
+    if (new TextEncoder().encode(JSON.stringify(snapshot, null, 2) + '\n').length > 200000) {
       scrollToSection('sec-publish');
       setResult('error', [textNode('要发布的内容太长（超过 200 KB），请适当精简后再试。')]);
       return;
     }
 
-    var snapshot = deepClone(state.content);
     var headers = {
       'Authorization': 'Bearer ' + token,
       'Accept': 'application/vnd.github+json',
@@ -798,10 +1184,20 @@
     setSavingUI(true);
     state.pollId += 1;
     updateSaveState('正在发布…', 'saving');
-    setResult('pending', [textNode('正在读取仓库中的 content.json…')]);
+    setResult('pending', [textNode(pendingIndexes.length ? '正在准备上传照片…' : '正在读取仓库中的 content.json…')]);
     scrollToSection('sec-publish');
 
     try {
+      var uploadStamp = Date.now();
+      for (var pi = 0; pi < pendingIndexes.length; pi += 1) {
+        var idx = pendingIndexes[pi];
+        var pendingPhoto = state.pendingPhotos[idx];
+        var photoPath = 'assets/photos/photo-' + (idx + 1) + '.' + pendingPhoto.ext;
+        setResult('pending', [textNode('正在上传照片 ' + pad2(idx + 1) + '（压缩后 ' + formatBytes(pendingPhoto.bytes) + '）…')]);
+        await uploadPhotoToGitHub(owner, repo, branch, headers, photoPath, pendingPhoto.blob, '更新网站照片 ' + pad2(idx + 1) + '（后台 · ' + formatNow() + '）');
+        snapshot.photos.items[idx].src = photoPath + '?v=' + uploadStamp;
+      }
+      var jsonText = JSON.stringify(snapshot, null, 2) + '\n';
       var getResponse = await fetch(contentsUrl + '?ref=' + encodeURIComponent(branch) + '&t=' + Date.now(), {
         method: 'GET',
         headers: headers,
@@ -817,7 +1213,7 @@
 
       setResult('pending', [textNode('正在提交 content.json 到 GitHub…')]);
       var putBody = {
-        message: '更新网站文案与顶部字幕（后台 · ' + formatNow() + '）',
+        message: (pendingIndexes.length ? '更新网站文案与照片' : '更新网站文案与顶部字幕') + '（后台 · ' + formatNow() + '）',
         content: encodeBase64Utf8(jsonText),
         branch: branch
       };
@@ -844,6 +1240,23 @@
       state.savedSnapshot = snapshot;
       state.content = deepClone(snapshot);
       state.dirty = false;
+      pendingIndexes.forEach(function (idx) {
+        var finishedPhoto = state.pendingPhotos[idx];
+        var savedItems = snapshot.photos && snapshot.photos.items ? snapshot.photos.items : [];
+        var savedSrc = savedItems[idx] && savedItems[idx].src ? savedItems[idx].src : '';
+        if (finishedPhoto && savedSrc) {
+          var oldPreview = state.photoSavedPreviews[idx];
+          if (oldPreview && oldPreview.url && oldPreview.url !== finishedPhoto.previewUrl) {
+            revokeObjectUrl(oldPreview.url);
+          }
+          state.photoSavedPreviews[idx] = { src: savedSrc, url: finishedPhoto.previewUrl };
+        } else if (finishedPhoto) {
+          revokeObjectUrl(finishedPhoto.previewUrl);
+        }
+      });
+      state.pendingPhotos = {};
+      state.photoBusy = {};
+      renderPhotoSlots();
       setSavingUI(false);
       updateSaveState('已提交 · 等待部署', 'saving');
       setResult('pending', [
@@ -901,6 +1314,9 @@
       if (!Array.isArray(data.ticker)) {
         data.ticker = [];
       }
+      ensurePhotoItems(data);
+      clearPendingPhotos();
+      clearPhotoSavedPreviews();
       state.content = deepClone(data);
       state.dirty = true;
       renderAll();
@@ -923,6 +1339,7 @@
     state.content = deepClone(state.savedSnapshot);
     state.dirty = false;
     state.pollId += 1;
+    clearPendingPhotos();
     renderAll();
     updateSaveState('已载入 · 未修改', '');
     setResult('', []);
@@ -996,6 +1413,25 @@
         setTokenStatus('尚未保存 Token');
       }
     });
+
+    if (els.photoSlotsEditor) {
+      els.photoSlotsEditor.addEventListener('change', function (event) {
+        var target = event.target;
+        if (!target || !target.classList || !target.classList.contains('photo-file-input')) {
+          return;
+        }
+        var index = Number(target.dataset.photoPick);
+        var file = target.files && target.files[0];
+        handlePhotoFile(index, file);
+      });
+      els.photoSlotsEditor.addEventListener('click', function (event) {
+        var btn = event.target && event.target.closest ? event.target.closest('[data-photo-remove]') : null;
+        if (!btn || btn.disabled) {
+          return;
+        }
+        removePhoto(Number(btn.dataset.photoRemove));
+      });
+    }
 
     window.addEventListener('scroll', requestSideUpdate, { passive: true });
     window.addEventListener('resize', requestSideUpdate);

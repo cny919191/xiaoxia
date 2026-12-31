@@ -1,25 +1,19 @@
 # 照片墙 / photos
 
-照片墙目前是三个「正在冲印中」的占位格，之后把小夏的照片放到这个目录里即可。
+照片墙默认是三个「正在冲印中」的占位格。现在由 `content.json` 的 `photos.items` 驱动，**在后台直接更换照片即可**：
+
+1. 打开后台 <https://cny919191.github.io/xiaoxia/admin.html> → 「07 · 照片墙」。
+2. 在对应相框卡片点「选择照片 / 更换照片」，选本地图片；浏览器会自动压缩为最长边 1600px 的 WebP（必要时继续降分辨率，目标 ≤ 800 KB）。
+3. 点「保存并发布」：后台会把照片上传到本目录的 `photo-1.webp` / `photo-2.webp` / `photo-3.webp`（固定文件名，按相框编号），并把 `content.json` 里对应 `photos.items[N].src` 写成 `assets/photos/photo-N.webp?v=时间戳`。
+4. 点「移除照片」并保存会把该槽位恢复成占位；仓库里的旧照片文件不会自动删除，可手动清理。
 
 建议：
 
-- 格式：JPG / WebP（透明图可用 PNG）
-- 尺寸：长边 1600–2000px 左右，单张尽量控制在 500 KB 以内
-- 文件名：使用英文或拼音，避免空格，例如 `photo-01.jpg`
+- 构图：相框比例 `4 / 3.35`，照片以 `object-fit: cover` 居中裁切，横图 4:3 左右最合适。
+- 尺寸：原图长边 1200–1600px 即可；后台会自动压缩，不需要自己处理。
+- 格式：支持 JPG / PNG / WebP 等常见格式（原始文件 ≤ 25 MB）。
+- 命名：后台只使用 `photo-1` ~ `photo-3` 固定文件名；手动放置其他文件不会被后台识别，需要在 `content.json.photos.items[N].src` 里引用。
 
-替换方法（打开 `index.html`，搜索 `data-photo-slot="1"`）：
+前台行为：`index.html` 里每个相框默认是占位结构；`app.js` 读取 `content.json` 后按 `photos.items[N].src` 动态插入 `img.photo-real` 并给 `.photo-slot` 加 `has-photo` 类。`src` 只接受 `assets/photos/` 下的相对路径（不允许外链、`javascript:`、`..`）。
 
-1. 把照片文件放到 `assets/photos/`；
-2. 在对应的 `.photo-slot` 上加上 `has-photo` 类；
-3. 把格子里原来的 `<img src="assets/stickers/...">` 和文字删掉，换成：
-
-   ```html
-   <img class="photo-real" src="assets/photos/photo-01.jpg" alt="照片说明" width="1200" height="900" loading="lazy" decoding="async">
-   ```
-
-4. 把下方 `figcaption` 里的占位句子换成照片说明。
-
-样式里已有 `.photo-slot.has-photo` 与 `.photo-slot.has-photo .photo-real` 规则，会自动让照片铺满相框并去掉虚线与背景。
-
-> 注意：照片墙标题、副标题、三个 `figcaption` 图注和收尾说明会被 `content.json` 的 `photos` 字段覆盖。替换照片时，请在后台 `admin.html` 的「07 · 照片墙」里同步修改图注/标题，或直接改 `content.json`；只改 `index.html` 的默认文字线上会被旧值覆盖。
+> 注意：照片墙标题、副标题、三条图注和收尾说明仍由 `content.json` 的 `photos` 字段控制，在后台「07 · 照片墙」里一并修改即可。
