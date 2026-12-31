@@ -102,7 +102,9 @@
     photoSavedPreviews: {},
     pendingScrapbook: null,
     scrapbookBusy: false,
-    savedScrapbookPreview: null
+    savedScrapbookPreview: null,
+    cropSession: null,
+    cropUi: null
   };
 
   var els = {
@@ -564,6 +566,428 @@
     }
   }
 
+  /* ---------------------------------------------------------
+     裁剪 / 缩放弹窗：照片墙用 4 : 3.35，手账主视觉用 3 : 2
+     --------------------------------------------------------- */
+  async function encodeCroppedCanvas(baseCanvas, targetBytes) {
+    var webp = canEncodeWebp();
+    var mime = webp ? 'image/webp' : 'image/jpeg';
+    var ext = webp ? 'webp' : 'jpg';
+    var qualities = [0.86, 0.72, 0.58, 0.5];
+    var current = baseCanvas;
+    var last = null;
+    for (var pass = 0; pass < 3; pass += 1) {
+      for (var qi = 0; qi < qualities.length; qi += 1) {
+        var blob = await canvasToBlob(current, mime, qualities[qi]);
+        if (!blob) {
+          throw new Error('图片压缩失败');
+        }
+        last = { blob: blob, mime: mime, ext: ext, width: current.width, height: current.height, bytes: blob.size };
+        if (blob.size <= targetBytes) {
+          return last;
+        }
+      }
+      if (pass < 2) {
+        var next = document.createElement('canvas');
+        next.width = Math.max(1, Math.round(current.width * 0.8));
+        next.height = Math.max(1, Math.round(current.height * 0.8));
+        var nctx = next.getContext('2d');
+        if (!nctx) {
+          break;
+        }
+        nctx.fillStyle = '#ffffff';
+        nctx.fillRect(0, 0, next.width, next.height);
+        nctx.drawImage(current, 0, 0, next.width, next.height);
+        current = next;
+      }
+    }
+    return last;
+  }
+
+  function clampCropOffsets(s) {
+    var drawScale = s.baseScale * s.zoom;
+    var drawW = s.width * drawScale;
+    var drawH = s.height * drawScale;
+    var maxX = Math.max(0, (drawW - s.stageW) / 2);
+    var maxY = Math.max(0, (drawH - s.stageH) / 2);
+    s.offsetX = Math.min(maxX, Math.max(-maxX, s.offsetX));
+    s.offsetY = Math.min(maxY, Math.max(-maxY, s.offsetY));
+  }
+
+  function sizeCropStage() {
+    var ui = state.cropUi;
+    var s = state.cropSession;
+    if (!ui || !s) {
+      return;
+    }
+    ui.stage.style.aspectRatio = String(s.ratio);
+    var rect = ui.stage.getBoundingClientRect();
+    var w = Math.max(120, Math.round(rect.width));
+    var h = Math.max(80, Math.round(rect.height));
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    s.stageW = w;
+    s.stageH = h;
+    s.baseScale = Math.max(w / s.width, h / s.height);
+    var canvas = ui.canvas;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    var ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    s.ctx = ctx;
+    clampCropOffsets(s);
+  }
+
+  function drawCropPreview() {
+    var ui = state.cropUi;
+    var s = state.cropSession;
+    if (!ui || !s || !s.ctx) {
+      return;
+    }
+    clampCropOffsets(s);
+    var ctx = s.ctx;
+    var w = s.stageW;
+    var h = s.stageH;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#1c1c1e';
+    ctx.fillRect(0, 0, w, h);
+    var drawScale = s.baseScale * s.zoom;
+    var drawW = s.width * drawScale;
+    var drawH = s.height * drawScale;
+    var dx = (w - drawW) / 2 + s.offsetX;
+    var dy = (h - drawH) / 2 + s.offsetY;
+    ctx.drawImage(s.source, dx, dy, drawW, drawH);
+    ui.zoom.value = String(s.zoom);
+    ui.zoomValue.textContent = Math.round(s.zoom * 100) + '%';
+    ui.info.textContent = '原图 ' + s.width + '×' + s.height + ' · 画面比例 ' + s.ratioLabel + ' · 缩放 ' + Math.round(s.zoom * 100) + '%';
+  }
+
+  function setCropZoom(value) {
+    var s = state.cropSession;
+    if (!s) {
+      return;
+    }
+    s.zoom = Math.min(3, Math.max(1, Number(value) || 1));
+    drawCropPreview();
+  }
+
+  function closeCropModal() {
+    var ui = state.cropUi;
+    if (state.cropSession && state.cropSession.source) {
+      try {
+        state.cropSession.source.src = '';
+      } catch (err) {
+        /* 忽略 */
+      }
+    }
+    state.cropSession = null;
+    document.body.classList.remove('crop-open');
+    if (ui) {
+      ui.modal.hidden = true;
+      ui.apply.disabled = false;
+      ui.apply.textContent = '完成裁剪';
+      ui.apply.blur();
+    }
+  }
+
+  function ensureCropUi() {
+    if (state.cropUi) {
+      return state.cropUi;
+    }
+    var modal = document.createElement('div');
+    modal.className = 'crop-modal';
+    modal.id = 'cropModal';
+    modal.hidden = true;
+    modal.innerHTML = [
+      '<div class="crop-backdrop" data-crop-cancel></div>',
+      '<div class="crop-dialog" role="dialog" aria-modal="true" aria-labelledby="cropTitle">',
+      '<header class="crop-head">',
+      '<div><p class="admin-kicker">crop &amp; zoom</p><h3 id="cropTitle">裁剪图片</h3></div>',
+      '<button class="crop-close" type="button" data-crop-cancel aria-label="关闭裁剪">✕</button>',
+      '</header>',
+      '<p class="crop-desc" id="cropDesc"></p>',
+      '<div class="crop-stage-wrap"><div class="crop-stage" id="cropStage"><canvas id="cropCanvas"></canvas></div></div>',
+      '<div class="crop-controls">',
+      '<span class="crop-zoom-label">缩放 <strong id="cropZoomValue">100%</strong></span>',
+      '<input type="range" id="cropZoom" min="1" max="3" step="0.01" value="1" aria-label="缩放图片">',
+      '<button class="btn-photo btn-photo-ghost" type="button" id="cropReset">重置构图</button>',
+      '</div>',
+      '<p class="crop-output-info" id="cropOutputInfo"></p>',
+      '<footer class="crop-actions">',
+      '<button class="btn-photo btn-photo-ghost" type="button" data-crop-cancel>取消</button>',
+      '<button class="btn-photo btn-photo-primary" type="button" id="cropApply">完成裁剪</button>',
+      '</footer>',
+      '</div>'
+    ].join('');
+    document.body.appendChild(modal);
+
+    var ui = {
+      modal: modal,
+      dialog: modal.querySelector('.crop-dialog'),
+      title: document.getElementById('cropTitle'),
+      desc: document.getElementById('cropDesc'),
+      stage: document.getElementById('cropStage'),
+      canvas: document.getElementById('cropCanvas'),
+      zoom: document.getElementById('cropZoom'),
+      zoomValue: document.getElementById('cropZoomValue'),
+      reset: document.getElementById('cropReset'),
+      info: document.getElementById('cropOutputInfo'),
+      apply: document.getElementById('cropApply')
+    };
+    state.cropUi = ui;
+
+    ui.zoom.addEventListener('input', function () {
+      setCropZoom(ui.zoom.value);
+    });
+    ui.reset.addEventListener('click', function () {
+      var s = state.cropSession;
+      if (!s) {
+        return;
+      }
+      s.zoom = 1;
+      s.offsetX = 0;
+      s.offsetY = 0;
+      drawCropPreview();
+    });
+    ui.apply.addEventListener('click', function () {
+      applyCropDialog();
+    });
+    Array.prototype.forEach.call(modal.querySelectorAll('[data-crop-cancel]'), function (btn) {
+      btn.addEventListener('click', closeCropModal);
+    });
+    modal.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeCropModal();
+      }
+    });
+
+    ui.canvas.addEventListener('pointerdown', function (event) {
+      var s = state.cropSession;
+      if (!s) {
+        return;
+      }
+      event.preventDefault();
+      try {
+        ui.canvas.setPointerCapture(event.pointerId);
+      } catch (err) {
+        /* 忽略 */
+      }
+      s.drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    });
+    ui.canvas.addEventListener('pointermove', function (event) {
+      var s = state.cropSession;
+      if (!s || !s.drag || s.drag.id !== event.pointerId) {
+        return;
+      }
+      var rect = ui.canvas.getBoundingClientRect();
+      var factorX = s.stageW / Math.max(1, rect.width);
+      var factorY = s.stageH / Math.max(1, rect.height);
+      s.offsetX += (event.clientX - s.drag.x) * factorX;
+      s.offsetY += (event.clientY - s.drag.y) * factorY;
+      s.drag.x = event.clientX;
+      s.drag.y = event.clientY;
+      drawCropPreview();
+    });
+    function endDrag(event) {
+      var s = state.cropSession;
+      if (!s || !s.drag) {
+        return;
+      }
+      if (event && event.pointerId !== undefined && s.drag.id !== event.pointerId) {
+        return;
+      }
+      s.drag = null;
+    }
+    ui.canvas.addEventListener('pointerup', endDrag);
+    ui.canvas.addEventListener('pointercancel', endDrag);
+    ui.canvas.addEventListener('lostpointercapture', endDrag);
+    ui.canvas.addEventListener('wheel', function (event) {
+      var s = state.cropSession;
+      if (!s) {
+        return;
+      }
+      event.preventDefault();
+      setCropZoom(s.zoom * (event.deltaY < 0 ? 1.08 : 0.92));
+    }, { passive: false });
+
+    var resizeRaf = 0;
+    window.addEventListener('resize', function () {
+      if (!state.cropSession || resizeRaf) {
+        return;
+      }
+      resizeRaf = window.requestAnimationFrame(function () {
+        resizeRaf = 0;
+        if (!state.cropSession) {
+          return;
+        }
+        sizeCropStage();
+        drawCropPreview();
+      });
+    }, { passive: true });
+
+    return ui;
+  }
+
+  async function openCropDialog(options) {
+    var file = options.file;
+    if (!file) {
+      return;
+    }
+    if (file.type && !/^image\//i.test(file.type)) {
+      showToast('请选择图片文件（JPG / PNG / WebP 等）');
+      return;
+    }
+    if (file.size > PHOTO_MAX_INPUT_BYTES) {
+      showToast('图片超过 25 MB，请先压缩后再上传');
+      return;
+    }
+    var ui = ensureCropUi();
+    var isScrapbook = options.kind === 'scrapbook';
+    var profile = isScrapbook
+      ? { ratio: 3 / 2, ratioLabel: '3 : 2', maxSide: 1800, target: SCRAPBOOK_TARGET_BYTES, title: '裁剪手账主视觉' }
+      : { ratio: 4 / 3.35, ratioLabel: '4 : 3.35', maxSide: 1600, target: PHOTO_TARGET_BYTES, title: '裁剪照片 ' + pad2(options.index + 1) };
+    try {
+      var source = await loadPhotoImage(file);
+      var w = source.naturalWidth || source.width || 0;
+      var h = source.naturalHeight || source.height || 0;
+      if (!w || !h) {
+        throw new Error('无法读取图片尺寸');
+      }
+      if (state.cropSession && state.cropSession.source) {
+        try {
+          state.cropSession.source.src = '';
+        } catch (err) {
+          /* 忽略 */
+        }
+      }
+      state.cropSession = {
+        kind: options.kind,
+        index: options.index,
+        file: file,
+        source: source,
+        width: w,
+        height: h,
+        ratio: profile.ratio,
+        ratioLabel: profile.ratioLabel,
+        maxSide: profile.maxSide,
+        target: profile.target,
+        zoom: 1,
+        offsetX: 0,
+        offsetY: 0,
+        stageW: 0,
+        stageH: 0,
+        baseScale: 1,
+        ctx: null,
+        drag: null
+      };
+      ui.title.textContent = profile.title;
+      ui.desc.textContent = '在预览框中拖动图片调整位置，滚轮或下方滑块缩放；完成后按 ' + profile.ratioLabel + ' 比例裁剪并压缩。';
+      ui.zoom.value = '1';
+      ui.zoomValue.textContent = '100%';
+      ui.info.textContent = '';
+      ui.apply.disabled = false;
+      ui.apply.textContent = '完成裁剪';
+      ui.modal.hidden = false;
+      document.body.classList.add('crop-open');
+      window.requestAnimationFrame(function () {
+        if (!state.cropSession) {
+          return;
+        }
+        sizeCropStage();
+        drawCropPreview();
+        window.requestAnimationFrame(function () {
+          if (!state.cropSession) {
+            return;
+          }
+          sizeCropStage();
+          drawCropPreview();
+          ui.apply.focus();
+        });
+      });
+    } catch (err) {
+      showToast('照片处理失败：' + (err && err.message ? err.message : '不支持的图片'));
+    }
+  }
+
+  async function applyCropDialog() {
+    var ui = state.cropUi;
+    var s = state.cropSession;
+    if (!ui || !s) {
+      return;
+    }
+    ui.apply.disabled = true;
+    ui.apply.textContent = '正在裁剪…';
+    try {
+      var drawScale = s.baseScale * s.zoom;
+      var drawW = s.width * drawScale;
+      var drawH = s.height * drawScale;
+      var dx = (s.stageW - drawW) / 2 + s.offsetX;
+      var dy = (s.stageH - drawH) / 2 + s.offsetY;
+      var srcX = Math.max(0, (-dx) / drawScale);
+      var srcY = Math.max(0, (-dy) / drawScale);
+      var srcW = Math.min(s.width - srcX, s.stageW / drawScale);
+      var srcH = srcW / s.ratio;
+      if (srcY + srcH > s.height) {
+        srcY = Math.max(0, s.height - srcH);
+      }
+      if (srcY < 0) {
+        srcY = 0;
+      }
+      var outW = Math.max(1, Math.min(s.maxSide, Math.round(srcW)));
+      var outH = Math.max(1, Math.round(outW / s.ratio));
+      var outCanvas = document.createElement('canvas');
+      outCanvas.width = outW;
+      outCanvas.height = outH;
+      var ctx = outCanvas.getContext('2d');
+      if (!ctx) {
+        throw new Error('浏览器无法处理图片');
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, outW, outH);
+      ctx.drawImage(s.source, srcX, srcY, srcW, srcH, 0, 0, outW, outH);
+      var info = await encodeCroppedCanvas(outCanvas, s.target);
+      var pending = {
+        blob: info.blob,
+        mime: info.mime,
+        ext: info.ext,
+        width: info.width,
+        height: info.height,
+        bytes: info.bytes,
+        sourceName: s.file.name || (s.kind === 'scrapbook' ? 'scrapbook' : ('photo-' + (s.index + 1))),
+        previewUrl: URL.createObjectURL(info.blob)
+      };
+      var kind = s.kind;
+      var idx = s.index;
+      closeCropModal();
+      if (kind === 'scrapbook') {
+        if (state.pendingScrapbook) {
+          revokeObjectUrl(state.pendingScrapbook.previewUrl);
+        }
+        state.pendingScrapbook = pending;
+        state.scrapbookBusy = false;
+        markDirty();
+        renderScrapbookEditor();
+        showToast('手账主视觉已裁剪并选好（压缩后 ' + formatBytes(info.bytes) + '），保存并发布时上传');
+      } else {
+        var old = state.pendingPhotos[idx];
+        if (old) {
+          revokeObjectUrl(old.previewUrl);
+        }
+        state.pendingPhotos[idx] = pending;
+        delete state.photoBusy[idx];
+        markDirty();
+        renderPhotoSlots();
+        showToast('照片 ' + pad2(idx + 1) + ' 已裁剪并选好（压缩后 ' + formatBytes(info.bytes) + '），保存并发布时上传');
+      }
+    } catch (err) {
+      ui.apply.disabled = false;
+      ui.apply.textContent = '完成裁剪';
+      showToast('裁剪失败：' + (err && err.message ? err.message : '请重试'));
+    }
+  }
+
   async function compressPhotoFile(file, customAttempts, customTargetBytes) {
     if (!file) {
       throw new Error('没有选择文件');
@@ -742,33 +1166,7 @@
     if (!file) {
       return;
     }
-    state.photoBusy[index] = true;
-    renderPhotoSlots();
-    try {
-      var info = await compressPhotoFile(file);
-      var old = state.pendingPhotos[index];
-      if (old) {
-        revokeObjectUrl(old.previewUrl);
-      }
-      state.pendingPhotos[index] = {
-        blob: info.blob,
-        mime: info.mime,
-        ext: info.ext,
-        width: info.width,
-        height: info.height,
-        bytes: info.bytes,
-        sourceName: file.name || ('photo-' + (index + 1)),
-        previewUrl: URL.createObjectURL(info.blob)
-      };
-      delete state.photoBusy[index];
-      markDirty();
-      renderPhotoSlots();
-      showToast('照片 ' + pad2(index + 1) + ' 已选好（压缩后 ' + formatBytes(info.bytes) + '），保存并发布时上传');
-    } catch (err) {
-      delete state.photoBusy[index];
-      renderPhotoSlots();
-      showToast('照片处理失败：' + (err && err.message ? err.message : '不支持的图片'));
-    }
+    await openCropDialog({ kind: 'photo', index: index, file: file });
   }
 
   function removePhoto(index) {
@@ -847,32 +1245,7 @@
     if (!file) {
       return;
     }
-    state.scrapbookBusy = true;
-    renderScrapbookEditor();
-    try {
-      var info = await compressPhotoFile(file, SCRAPBOOK_ATTEMPTS, SCRAPBOOK_TARGET_BYTES);
-      if (state.pendingScrapbook) {
-        revokeObjectUrl(state.pendingScrapbook.previewUrl);
-      }
-      state.pendingScrapbook = {
-        blob: info.blob,
-        mime: info.mime,
-        ext: info.ext,
-        width: info.width,
-        height: info.height,
-        bytes: info.bytes,
-        sourceName: file.name || 'scrapbook',
-        previewUrl: URL.createObjectURL(info.blob)
-      };
-      state.scrapbookBusy = false;
-      markDirty();
-      renderScrapbookEditor();
-      showToast('手账主视觉已选好（压缩后 ' + formatBytes(info.bytes) + '），保存并发布时上传');
-    } catch (err) {
-      state.scrapbookBusy = false;
-      renderScrapbookEditor();
-      showToast('主视觉处理失败：' + (err && err.message ? err.message : '不支持的图片'));
-    }
+    await openCropDialog({ kind: 'scrapbook', file: file });
   }
 
   function restoreScrapbookDefault() {
@@ -1347,6 +1720,10 @@
 
   async function publish() {
     if (state.saving || state.loading || !state.content) {
+      return;
+    }
+    if (state.cropSession) {
+      showToast('请先完成或取消图片裁剪');
       return;
     }
 

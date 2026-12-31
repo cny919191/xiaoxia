@@ -200,10 +200,14 @@ a {
 .fav-icon,
 .blinkie-strip,
 .card-head-small img,
-.photo-slot img,
 .photo-note img,
 .to-top img,
 .nav-brand img {
+  display: none !important;
+}
+
+/* 仅隐藏「正在冲印中」占位图标；真实照片 .photo-real 必须正常显示 */
+.photo-slot:not(.has-photo) > img {
   display: none !important;
 }
 
@@ -1007,7 +1011,7 @@ a {
 }
 
 .photo-slot.has-photo .photo-real {
-  display: block;
+  display: block !important;
   width: 100%;
   height: 100%;
   object-fit: cover;
