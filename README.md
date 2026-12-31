@@ -11,7 +11,7 @@
 
 ## 1. 项目简介
 
-「小夏的小宇宙」是一个**单页纯静态个人主页**，用原生 HTML + CSS + JavaScript 手写而成：无框架、无构建步骤、无第三方脚本；除公开留言板读取 GitHub Issues 的公开 API 外不产生外部请求。页面结构与布局在 `index.html` / `style.css` / `app.js`，可编辑的站内文案与顶部字幕集中放在 `content.json`（前台加载后覆盖 HTML 里的默认兜底文案；后台 `admin.html` 可修改并提交它）。视觉主题由后加载的 `macos-vibrancy.css`（前台）与 `admin-macos-vibrancy.css`（后台）覆盖为 StyleKit「macOS 毛玻璃 / macOS Vibrancy」。整个站点只有这些静态文件和 `assets/` 下的图片素材，克隆或拷贝目录即可运行，也可以直接托管到 GitHub Pages。
+「小夏的小宇宙」是一个**单页纯静态个人主页**，用原生 HTML + CSS + JavaScript 手写而成：无框架、无构建步骤、无第三方脚本；留言板数据由仓库自带的 GitHub Actions 生成同源 `guestbook.json`，页面本身不依赖外部接口即可显示公开留言。页面结构与布局在 `index.html` / `style.css` / `app.js`，可编辑的站内文案与顶部字幕集中放在 `content.json`（前台加载后覆盖 HTML 里的默认兜底文案；后台 `admin.html` 可修改并提交它）。视觉主题由后加载的 `macos-vibrancy.css`（前台）与 `admin-macos-vibrancy.css`（后台）覆盖为 StyleKit「macOS 毛玻璃 / macOS Vibrancy」。整个站点只有这些静态文件和 `assets/` 下的图片素材，克隆或拷贝目录即可运行，也可以直接托管到 GitHub Pages。
 
 页面从上到下依次是：
 
@@ -34,10 +34,10 @@
 
 ### 2.1 纯静态、无构建、最小外部请求
 
-- 页面本身只加载同目录下的 `style.css`、`macos-vibrancy.css`、`app.js` 和 `assets/` 里的本地文件；不加载任何外部字体、图片、脚本、CSS 或统计服务。唯一的功能性外部请求是留言板读取 GitHub Issues 的公开 API（`https://api.github.com/repos/cny919191/xiaoxia/issues`）；不加载第三方评论脚本，不使用 Cookie 或统计。
+- 页面本身只加载同目录下的 `style.css`、`macos-vibrancy.css`、`app.js`、`guestbook.json` 和 `assets/` 里的本地文件；不加载任何外部字体、图片、脚本、CSS 或统计服务。留言板会同时尝试 GitHub Issues 公开 API（`https://api.github.com/repos/cny919191/xiaoxia/issues`）以尽快拿到新留言，并在 API 限流/失败时自动回退到同源 `guestbook.json`；不加载第三方评论脚本，不使用 Cookie 或统计。
 - `index.html` 里的 `https://` 字样只有两类：**外链按钮**（GitHub 主页 / 仓库，需点击才跳转）和 `<head>` 里的 `og:url` / `og:image` 元数据（仅给社交平台抓取用），页面加载时不会请求它们；另外内联 favicon 里有一个 `http://www.w3.org/2000/svg` 的 XML 命名空间，同样不产生任何请求。
 - favicon 是内联 `data:image/svg+xml`，同样不产生请求。
-- 留言板公开读取时只请求 GitHub REST API（`api.github.com/repos/cny919191/xiaoxia/issues`），没有自建后端；页面本身无 Cookie、无 Service Worker、无第三方统计。
+- 留言板公开读取时使用同源 `guestbook.json`（由 `.github/workflows/pages.yml` 在 Issue 变化时用 GitHub Actions 生成），并尝试 GitHub REST API 做即时更新；没有自建后端，页面本身无 Cookie、无 Service Worker、无第三方统计。
 
 ### 2.2 无声音、无音频（用户明确要求的硬限制）
 
@@ -61,23 +61,23 @@
 | 人物画像 | `<picture>`：优先 `assets/portrait.webp`，回退 `assets/portrait.jpg` | 两张均为 1200×1200；首屏图带 `fetchpriority="high"` |
 | 主视觉 | `<img class="scrapbook-art" src="assets/scrapbook.svg" width="1536" height="1024" loading="lazy">` | 默认是手写原创 SVG（无水印）；`content.json.scrapbook.src` 有合法自定义路径时替换为 `assets/scrapbook-custom.webp`（或 `.jpg`），可在后台「04 · 首屏 Hero」里更换或恢复默认 |
 | 照片墙 | 3 张拍立得卡 + `.photo-slot[data-photo-slot="1/2/3"]` 占位 | 默认是「照片 0N 正在冲印中…」占位；`content.json.photos.items[N].src` 有值时显示真实照片，可在后台上传，见第 4 节 |
-| 留言便签墙 | `app.js` + GitHub Issues 公开存储 | 读取 `api.github.com` 中本仓库标题以 `[留言] ` 开头的 open issue；发帖跳转 GitHub 新建 Issue；规则见 2.4 |
+| 留言便签墙 | `app.js` + GitHub Issues 公开存储 | 读取同源 `guestbook.json`（Actions 生成）并尝试 `api.github.com` 中本仓库标题以 `[留言] ` 开头的 open issue；发帖跳转 GitHub 新建 Issue；规则见 2.4 |
 | 找到我 | GitHub 主页外链 + 「留张便签」「回到顶端」站内锚点 | 无其他联系方式 |
 
 ### 2.4 留言便签规则
 
 | 项目 | 规则 |
 |---|---|
-| 存储位置 | **GitHub 仓库 `cny919191/xiaoxia` 的公开 Issues**（需在仓库启用 Issues；已启用）。前台用 GitHub REST API 读取 `state=open` 的 Issues，只显示标题以 `[留言] ` 开头且不是 Pull Request 的条目，按创建时间倒序，最多显示最近 100 条 |
+| 存储位置 | **GitHub 仓库 `cny919191/xiaoxia` 的公开 Issues**（需在仓库启用 Issues；已启用）。GitHub Actions 在 Issue 变化（opened/edited/closed/deleted 等）时把 `state=open`、标题以 `[留言] ` 开头且不是 Pull Request 的条目按创建时间倒序写入 `guestbook.json`（最多 100 条）并随 Pages 一起部署；前台优先读这个同源文件，同时尝试 GitHub REST API 以立即拿到新留言 |
 | 公开范围 | 所有人（无需登录）都能看到留言；**发布留言需要登录 GitHub**（GitHub 不提供匿名写入 Issue 的接口，静态站点也没有自建后端） |
 | 单条长度 | **最多 80 字**（HTML `maxlength="80"`，`app.js` 的 `GB_LENGTH = 80` 会再次压缩连续空白并校验） |
-| 发布方式 | 填写留言与颜色后点「贴上去」（或在输入框按回车）：前端校验通过后在新标签页打开 `https://github.com/cny919191/xiaoxia/issues/new?title=…&body=…`（标题为 `[留言] 内容前 30 字`，正文为留言 + 隐藏的颜色标记 `<!-- xiaoxia-guestbook: color=xxx -->`）；访客在 GitHub 登录并提交 Issue 后，回到网站点「刷新公开留言」即可看到自己的留言 |
+| 发布方式 | 填写留言与颜色后点「贴上去」（或在输入框按回车）：前端校验通过后在新标签页打开 `https://github.com/cny919191/xiaoxia/issues/new?title=…&body=…`（标题为 `[留言] 内容前 30 字`，正文为留言 + 隐藏的颜色标记 `<!-- xiaoxia-guestbook: color=xxx -->`）；访客在 GitHub 登录并提交 Issue 后，回到网站点「刷新公开留言」（Actions 同步通常约 1 分钟，期间若 API 可用会立即显示）即可看到自己的留言 |
 | 固定便签 | 留言墙顶部有**两张写死在 HTML 里的欢迎便签**（`.gb-welcome`，署名为「小夏」「小夏的碎碎念」），不占公开留言数量，也没有删除按钮 |
 | 公开留言 | 由 Issues 渲染，带 `@GitHub用户名 · 时间` 署名与时间戳，右下角有「GitHub ↗」链接可跳到原 Issue 查看/回复；前台不提供删除别人留言的按钮 |
 | 便签颜色 | 三选一：淡紫 `lav`、奶油黄 `butter`、蜜桃粉 `peach`（单选框 `name="noteColor"`）；颜色写入 Issue 正文隐藏标记，前台读取时解析 |
 | 管理与删除 | 站主在 GitHub 上关闭（Close）某条 Issue 即可让它从前台列表消失；删除 Issue 则彻底移除；访客可编辑自己创建的 Issue 内容。恶意/不当留言由站主在 GitHub 处理 |
 | 空内容/超长 | 不允许空内容，会抖动提示「先写点什么，再贴上去吧～」；超过 80 字会提示精简 |
-| 网络与限流 | 公开读取 GitHub API 未登录限额为每 IP 每小时 60 次；加载失败时页面提示错误，可点「↻ 刷新公开留言」重试 |
+| 网络与限流 | 读取同源 `guestbook.json` 不受 GitHub API 限额影响；即使未登录 GitHub API 的 60 次/小时/IP 配额用尽，留言板仍会显示 `guestbook.json` 中的数据。只有 GitHub Actions 同步延迟（通常约 1 分钟内）或真正网络异常时才可能看到旧数据/错误提示，可点「↻ 刷新公开留言」重试 |
 
 ### 2.5 字体回退策略
 
@@ -274,7 +274,7 @@
 python -m http.server 8766 --bind 127.0.0.1
 ```
 
-然后用浏览器打开 <http://127.0.0.1:8766/> 。（若系统里 `python` 不是可用命令，换成 `py -3 -m http.server 8766 --bind 127.0.0.1` 或本机 Python 解释器的完整路径；停止服务按 `Ctrl+C`。公开留言来自 GitHub Issues，本地和线上看到的是同一份数据。）
+然后用浏览器打开 <http://127.0.0.1:8766/> 。（若系统里 `python` 不是可用命令，换成 `py -3 -m http.server 8766 --bind 127.0.0.1` 或本机 Python 解释器的完整路径；停止服务按 `Ctrl+C`。公开留言本地优先读同目录 `guestbook.json`，同时尝试 GitHub API；线上数据来自 GitHub Issues，重新发布时 `publish_update.py` 会同步生成 `guestbook.json`。）
 
 也可以直接双击 `index.html` 用 `file://` 打开浏览，但这种方式浏览器会禁止读取 `content.json`，页面只显示 HTML 里的默认兜底文案、后台也不可用；要检查可编辑文案或后台，请使用上面的本地 HTTP 服务或线上地址。
 
@@ -348,7 +348,7 @@ python -m http.server 8766 --bind 127.0.0.1
 ### 7.2 已知事项与限制
 
 1. **公开留言需要 GitHub 账号发布**：留言保存在本仓库的 GitHub Issues（标题前缀 `[留言] `），所有访客无需登录即可公开查看；由于 GitHub 不提供匿名创建 Issue 的接口，发布者需要登录 GitHub 后提交预填的 Issue，再回到网站点「刷新公开留言」。前台不保存访客个人数据，也不提供删除他人留言的按钮；站主在 GitHub 关闭/删除 Issue 即可管理留言。
-2. **GitHub API 限流与旧本地便签**：未登录调用 GitHub API 限额约 60 次/小时/IP，受限时页面会提示失败并可手动刷新。旧版写在浏览器 `localStorage`（`xiaoxia.guestbook.v1`）里的本机便签不会自动迁移到公开留言，仍留在原浏览器中但前台不再展示。
+2. **同步延迟、API 限流与旧本地便签**：留言发布后由 GitHub Actions 在 Issue 事件触发时重新生成并部署 `guestbook.json`，通常约 1 分钟内出现在线上；未登录 GitHub API 约 60 次/小时/IP 的限制只会影响即时刷新，不影响 `guestbook.json` 的回退显示。旧版写在浏览器 `localStorage`（`xiaoxia.guestbook.v1`）里的本机便签不会自动迁移到公开留言，仍留在原浏览器中但前台不再展示。
 3. **照片墙可由后台上传/更换/移除**：默认 3 个槽位仍是「正在冲印中…」占位（`content.json.photos.items` 里 `src` 为空）。在后台「07 · 照片墙」选图并保存后，照片上传为 `assets/photos/photo-1.webp`（或 `.jpg`）并在 `content.json.photos.items[N].src` 写入带 `?v=` 的地址；照片墙标题/图注/收尾说明仍由 `content.json` 的 `photos` 字段控制。移除照片只清空引用、恢复占位，不删除仓库里已有的照片文件。
 4. **无声音/无音频是用户明确要求**：页面没有任何播放器、点歌台、背景音乐、音效、`<audio>` 或 Web Audio 代码；后续维护请保持这一点。**如以后想新增任何声音功能，请先重新征得用户同意。**
 5. **没有暗黑模式**：仅浅色手账主题，无主题切换，不随系统外观变化。
@@ -357,7 +357,7 @@ python -m http.server 8766 --bind 127.0.0.1
 8. **页脚更新日期是手写的**：「last updated 2026.12.31」可在后台「找到我 / 页脚」里改，属于固定文本，不会自动变化；更新内容后记得顺手改。
 9. **`og:url` / `og:image` 是绝对地址**：换仓库名或自定义域名时需同步修改，否则社交卡片预览会指向旧地址。
 10. **个人信息边界**：页面只公开 GitHub 账号 `cny919191` 与昵称「江小夏」，没有邮箱、住址、其他社交账号；请勿自行向页面补充未经用户确认的个人信息。
-11. **公开留言依赖 GitHub Issues**：留言没有自建后端，存储在公开仓库的 Issues 中；公开读取有 GitHub API 每小时 60 次/IP 的未登录限额，超限时页面会提示并可手动刷新。发布需要登录 GitHub，因此有一定防匿名刷屏作用，但站主仍需在 GitHub 上关闭/删除不当 Issue；不要把留言板当作需要严格审核的正式系统或数据收集工具。
+11. **公开留言依赖 GitHub Issues 与 Actions**：留言没有自建后端，存储在公开仓库的 Issues 中；每次 Issue 变化会触发 `.github/workflows/pages.yml` 重新生成 `guestbook.json` 并部署 Pages（通常约 1 分钟）。前台优先读同源 `guestbook.json`，同时尝试 GitHub API 即时更新；未登录 API 每小时 60 次/IP 的限额用尽也不影响回退显示。发布需要登录 GitHub，因此有一定防匿名刷屏作用，但站主仍需在 GitHub 上关闭/删除不当 Issue；不要把留言板当作需要严格审核的正式系统或数据收集工具。
 12. **页面文案由 `content.json` 驱动**：`file://` 直接双击打开时浏览器禁止 `fetch`，只会显示 HTML 里的默认兜底文案，修改 `content.json` 不生效，后台也不能用；线上 `https://cny919191.github.io/xiaoxia/` 与本地 HTTP 服务正常。若直接改 HTML 而不改 `content.json`，线上旧值仍会覆盖对应文案——请用后台（4.1）或同步修改。
 13. **后台是公开静态页**：任何人知道 `/admin.html` 地址都能打开页面，但没有 Token 无法提交；Token 只存在操作者浏览器，保存时直接发请求到 `api.github.com`。不要在公共电脑勾选「记住 Token」，用后建议吊销。后台可改名 `content.json` 里的文案、上传 / 更换 / 移除照片墙照片（`assets/photos/photo-N.*`）和手账主视觉（`assets/scrapbook-custom.*`），但不能修改 CSS 布局、贴纸、人物画像或默认 SVG 文件本身。
 14. **后台保存后的上线延迟**：提交成功后要等 GitHub Actions 的 Pages workflow 完成才上线；后台会轮询线上 `content.json` 约 2 分钟，超时会提示查看 Actions。若 GitHub Actions 正在排队，请耐心等待或手动重跑 workflow。

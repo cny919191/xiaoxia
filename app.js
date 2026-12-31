@@ -15,8 +15,11 @@
 
   /* ---------------------------------------------------------
      1. 留言便签墙（公开：GitHub Issues 持久化，所有人可看）
-        - 读取：GET /repos/cny919191/xiaoxia/issues（未登录可读，只取标题以「[留言] 」开头的 open issue）
-        - 发布：打开 GitHub 新建 Issue 页面（预填标题/正文/颜色标记），提交后刷新即可公开显示
+        - 读取：优先 GitHub Issues 公开 API（未登录可读，可即时看到新留言）；
+          同时读取同源 guestbook.json（GitHub Actions 在 Issue 变化时自动生成），
+          API 限流或失败时自动回退到它，保证访客不受 GitHub API 限流影响
+        - 只取标题以「[留言] 」开头的 open issue
+        - 发布：打开 GitHub 新建 Issue 页面（预填标题/正文/颜色标记），提交后稍等即可公开显示
         - 发帖需要登录 GitHub；查看留言不需要登录
      --------------------------------------------------------- */
   var GB_LENGTH = 80;
@@ -24,6 +27,7 @@
   var COLORS = ['lav', 'butter', 'peach'];
   var GB_REPO = 'cny919191/xiaoxia';
   var GB_PREFIX = '[留言] ';
+  var GB_DATA_URL = 'guestbook.json';
   var GB_ISSUES_API = 'https://api.github.com/repos/' + GB_REPO + '/issues?state=open&per_page=100&sort=created&direction=desc';
   var GB_NEW_ISSUE = 'https://github.com/' + GB_REPO + '/issues/new';
   var DEFAULT_HINT = '最多 80 字 · 公开留言保存在 GitHub Issues · 所有人可见';
@@ -121,6 +125,33 @@
     }
   }
 
+  function requestPublicNotes(url, options, timeoutMs) {
+    var opts = options || {};
+    var timer = 0;
+    if (typeof window.AbortController === 'function') {
+      var controller = new window.AbortController();
+      opts.signal = controller.signal;
+      timer = window.setTimeout(function () {
+        controller.abort();
+      }, timeoutMs || 8000);
+    }
+    return window.fetch(url, opts).then(function (response) {
+      window.clearTimeout(timer);
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status);
+      }
+      return response.json();
+    }).then(function (data) {
+      var list = Array.isArray(data) ? data : [];
+      return list.filter(function (issue) {
+        return issue && typeof issue.title === 'string' && issue.title.indexOf(GB_PREFIX) === 0 && !issue.pull_request;
+      }).slice(0, GB_MAX);
+    }, function (err) {
+      window.clearTimeout(timer);
+      throw err;
+    });
+  }
+
   function loadPublicNotes(showLoading) {
     if (gbLoading || typeof window.fetch !== 'function') {
       return;
@@ -140,38 +171,69 @@
     if (showLoading) {
       setHint('正在加载公开留言…', false, true);
     }
-    window.fetch(GB_ISSUES_API + '&_=' + Date.now(), {
+
+    var staticApplied = false;
+    var apiApplied = false;
+    var staticFailed = false;
+    var apiFailed = false;
+    var errors = [];
+
+    function applyList(list) {
+      gbNotes = list;
+      renderNotes();
+    }
+
+    function settleHint() {
+      if (seq !== gbRequestSeq) {
+        return;
+      }
+      if (staticApplied || apiApplied) {
+        gbLoadError = '';
+        if (showLoading) {
+          setHint('公开留言已刷新（当前 ' + gbNotes.length + ' 条）', false);
+        } else if (!gbNotes.length) {
+          setHint(DEFAULT_HINT, false, true);
+        }
+        return;
+      }
+      if (staticFailed && apiFailed) {
+        gbLoadError = errors.join(' / ') || '网络错误';
+        setHint('公开留言加载失败（' + gbLoadError + '），点「刷新公开留言」重试。', true, true);
+      }
+    }
+
+    var staticPromise = requestPublicNotes(GB_DATA_URL + '?t=' + Date.now(), { cache: 'no-store' }, 8000).then(function (list) {
+      if (seq !== gbRequestSeq || apiApplied) {
+        return;
+      }
+      staticApplied = true;
+      applyList(list);
+      settleHint();
+    }, function (err) {
+      staticFailed = true;
+      errors.push('guestbook.json ' + (err && err.message ? err.message : '网络错误'));
+    });
+
+    var apiPromise = requestPublicNotes(GB_ISSUES_API + '&_=' + Date.now(), {
       cache: 'no-store',
       headers: { 'Accept': 'application/vnd.github+json' }
-    }).then(function (response) {
-      if (!response.ok) {
-        throw new Error('HTTP ' + response.status);
-      }
-      return response.json();
-    }).then(function (data) {
+    }, 8000).then(function (list) {
       if (seq !== gbRequestSeq) {
         return;
       }
-      var list = Array.isArray(data) ? data : [];
-      gbNotes = list.filter(function (issue) {
-        return issue && typeof issue.title === 'string' && issue.title.indexOf(GB_PREFIX) === 0 && !issue.pull_request;
-      }).slice(0, GB_MAX);
-      renderNotes();
-      if (showLoading) {
-        setHint('公开留言已刷新（当前 ' + gbNotes.length + ' 条）', false);
-      } else if (!gbNotes.length) {
-        setHint(DEFAULT_HINT, false, true);
-      }
-    }).catch(function (err) {
+      apiApplied = true;
+      applyList(list);
+      settleHint();
+    }, function (err) {
+      apiFailed = true;
+      errors.push('GitHub API ' + (err && err.message ? err.message : '网络错误'));
+    });
+
+    Promise.all([staticPromise, apiPromise]).then(function () {
       if (seq !== gbRequestSeq) {
         return;
       }
-      gbLoadError = err && err.message ? err.message : '网络错误';
-      setHint('公开留言加载失败（' + gbLoadError + '），点「刷新公开留言」重试。', true, true);
-    }).then(function () {
-      if (seq !== gbRequestSeq) {
-        return;
-      }
+      settleHint();
       gbLoading = false;
       if (gbRefresh) {
         gbRefresh.disabled = false;
@@ -225,7 +287,7 @@
       return;
     }
     gbInput.value = '';
-    setHint('已打开 GitHub 发布页：登录并提交 Issue 后，回到这里点「刷新公开留言」即可看到你的公开留言。', false, true);
+    setHint('已打开 GitHub 发布页：登录并提交 Issue 后，等约 1 分钟同步，回到这里点「刷新公开留言」即可看到。', false, true);
     gbInput.focus();
   }
 
